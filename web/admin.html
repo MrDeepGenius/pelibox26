@@ -1,0 +1,815 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>PELIBOX Admin</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#0D0208;--bg2:#170711;--bg3:#2A0F1C;--bg4:#1E0A14;
+  --accent:#EC238B;--accent2:#FF65BD;
+  --text:#fff;--muted:rgba(255,255,255,0.45);--border:rgba(236,35,139,0.18);
+  --radius:12px;--shadow:0 8px 32px rgba(0,0,0,0.6);
+}
+body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;}
+a{color:var(--accent);text-decoration:none;}
+
+/* LOGIN */
+#login-screen{position:fixed;inset:0;z-index:999;background:var(--bg);display:flex;align-items:center;justify-content:center;}
+.login-box{background:var(--bg2);border:1px solid var(--border);border-radius:20px;padding:2.5rem;width:360px;max-width:95vw;text-align:center;box-shadow:var(--shadow);}
+.login-logo{height:64px;margin-bottom:1.5rem;filter:drop-shadow(0 4px 16px rgba(236,35,139,0.5));}
+.login-title{font-size:1.3rem;font-weight:800;margin-bottom:0.3rem;}
+.login-sub{color:var(--muted);font-size:0.85rem;margin-bottom:1.75rem;}
+.form-group{margin-bottom:1rem;text-align:left;}
+.form-group label{display:block;font-size:0.8rem;font-weight:600;color:var(--muted);margin-bottom:0.35rem;}
+.form-group input{width:100%;background:var(--bg3);border:1.5px solid var(--border);border-radius:10px;padding:0.75rem 1rem;color:var(--text);font-size:0.95rem;outline:none;transition:border-color 0.2s;}
+.form-group input:focus{border-color:var(--accent);}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:0.5rem;border:none;border-radius:10px;padding:0.75rem 1.5rem;font-size:0.9rem;font-weight:700;cursor:pointer;transition:all 0.15s;}
+.btn-accent{background:var(--accent);color:#fff;}
+.btn-accent:hover{background:var(--accent2);transform:translateY(-1px);}
+.btn-sm{padding:0.45rem 0.9rem;font-size:0.8rem;border-radius:8px;}
+.btn-outline{background:transparent;border:1.5px solid var(--border);color:var(--text);}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent);}
+.btn-danger{background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);color:#ef4444;}
+.btn-danger:hover{background:rgba(239,68,68,0.25);}
+.btn-green{background:rgba(34,197,94,0.15);border:1px solid rgba(34,197,94,0.3);color:#22c55e;}
+.btn-full{width:100%;}
+.login-error{color:#ef4444;font-size:0.82rem;margin-top:0.75rem;display:none;}
+
+/* LAYOUT */
+#app{display:none;flex:1;flex-direction:column;}
+.top-bar{position:sticky;top:0;z-index:50;background:var(--bg2);border-bottom:1px solid var(--border);padding:0.75rem 1.5rem;display:flex;align-items:center;gap:1rem;}
+.top-bar-logo{height:38px;filter:drop-shadow(0 2px 8px rgba(236,35,139,0.4));}
+.top-bar-title{font-weight:800;font-size:1rem;color:var(--accent);}
+.top-bar-right{margin-left:auto;display:flex;gap:0.5rem;align-items:center;}
+.user-badge{background:var(--bg3);border:1px solid var(--border);border-radius:999px;padding:0.3rem 0.9rem;font-size:0.78rem;color:var(--muted);}
+
+.main-layout{display:flex;flex:1;min-height:0;}
+.sidebar{width:220px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--border);padding:1rem 0;display:flex;flex-direction:column;gap:0.1rem;}
+.nav-item{display:flex;align-items:center;gap:0.65rem;padding:0.65rem 1.25rem;font-size:0.88rem;font-weight:600;color:var(--muted);cursor:pointer;transition:all 0.15s;border-left:3px solid transparent;}
+.nav-item:hover{color:var(--text);background:rgba(255,255,255,0.03);}
+.nav-item.active{color:var(--accent);border-left-color:var(--accent);background:rgba(236,35,139,0.07);}
+.nav-sep{height:1px;background:var(--border);margin:0.5rem 1rem;}
+.content{flex:1;overflow-y:auto;padding:1.75rem;}
+
+/* CARDS STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:1rem;margin-bottom:2rem;}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:1.1rem 1.25rem;}
+.stat-card-val{font-size:2rem;font-weight:900;line-height:1;}
+.stat-card-label{font-size:0.75rem;color:var(--muted);margin-top:0.25rem;}
+.stat-card.warn .stat-card-val{color:#facc15;}
+.stat-card.danger .stat-card-val{color:#ef4444;}
+.stat-card.ok .stat-card-val{color:#22c55e;}
+
+/* ALERTS */
+.alert{background:rgba(250,204,21,0.08);border:1px solid rgba(250,204,21,0.25);border-radius:10px;padding:0.75rem 1rem;font-size:0.84rem;color:#facc15;margin-bottom:0.5rem;}
+.alert.red{background:rgba(239,68,68,0.08);border-color:rgba(239,68,68,0.25);color:#ef4444;}
+
+/* SECTION TITLE */
+.section-title{font-size:1.1rem;font-weight:800;margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem;}
+.section-title::before{content:'';display:block;width:3px;height:1.1em;background:var(--accent);border-radius:2px;}
+
+/* TABLE */
+.table-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:1.5rem;}
+table{width:100%;border-collapse:collapse;}
+thead th{background:var(--bg3);padding:0.65rem 1rem;font-size:0.75rem;font-weight:700;color:var(--muted);text-align:left;white-space:nowrap;}
+tbody td{padding:0.65rem 1rem;font-size:0.82rem;border-top:1px solid rgba(255,255,255,0.04);vertical-align:middle;}
+tbody tr:hover td{background:rgba(255,255,255,0.02);}
+.poster-thumb{width:36px;height:54px;object-fit:cover;border-radius:4px;background:var(--bg3);}
+.tipo-badge{font-size:0.65rem;font-weight:700;padding:0.15rem 0.5rem;border-radius:4px;}
+.tipo-badge.pelicula{background:rgba(236,35,139,0.2);color:var(--accent);}
+.tipo-badge.serie{background:rgba(99,102,241,0.2);color:#818cf8;}
+
+/* SEARCH BAR */
+.search-bar{display:flex;gap:0.65rem;margin-bottom:1rem;flex-wrap:wrap;}
+.search-bar input,.search-bar select{background:var(--bg2);border:1.5px solid var(--border);border-radius:10px;padding:0.6rem 1rem;color:var(--text);font-size:0.88rem;outline:none;}
+.search-bar input:focus,.search-bar select:focus{border-color:var(--accent);}
+.search-bar input{flex:1;min-width:200px;}
+
+/* PAGINATION */
+.pagination{display:flex;gap:0.4rem;align-items:center;margin-top:0.75rem;}
+.page-btn-adm{background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:7px;padding:0.35rem 0.75rem;font-size:0.8rem;cursor:pointer;}
+.page-btn-adm:hover,.page-btn-adm.active{background:var(--accent);border-color:var(--accent);}
+.page-btn-adm:disabled{opacity:0.4;cursor:not-allowed;}
+
+/* MODAL */
+.modal-backdrop{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,0.75);display:none;align-items:center;justify-content:center;padding:1rem;}
+.modal-backdrop.open{display:flex;}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:16px;width:680px;max-width:100%;max-height:90vh;overflow-y:auto;padding:1.75rem;box-shadow:0 24px 60px rgba(0,0,0,0.8);}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;}
+.modal-header h2{font-size:1.1rem;font-weight:800;}
+.modal-close{background:none;border:none;color:var(--muted);font-size:1.3rem;cursor:pointer;}
+.modal-close:hover{color:var(--text);}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;}
+.form-group-m{margin-bottom:0.9rem;}
+.form-group-m label{display:block;font-size:0.78rem;font-weight:600;color:var(--muted);margin-bottom:0.3rem;}
+.form-group-m input,.form-group-m select,.form-group-m textarea{width:100%;background:var(--bg3);border:1.5px solid var(--border);border-radius:9px;padding:0.6rem 0.85rem;color:var(--text);font-size:0.88rem;outline:none;transition:border-color 0.2s;}
+.form-group-m input:focus,.form-group-m select:focus,.form-group-m textarea:focus{border-color:var(--accent);}
+.form-group-m textarea{min-height:80px;resize:vertical;}
+.preview-poster{width:100px;height:150px;object-fit:cover;border-radius:8px;border:1px solid var(--border);margin-top:0.5rem;background:var(--bg3);}
+.tmdb-preview{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:1rem;display:none;gap:1rem;margin-bottom:1rem;}
+.tmdb-preview.show{display:flex;}
+.tmdb-preview img{width:80px;height:120px;object-fit:cover;border-radius:8px;flex-shrink:0;}
+.tmdb-preview-info h3{font-size:1rem;font-weight:700;margin-bottom:0.3rem;}
+.tmdb-preview-info p{font-size:0.8rem;color:var(--muted);line-height:1.4;}
+
+/* DIAG */
+.diag-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:1rem;display:flex;gap:0.75rem;align-items:flex-start;margin-bottom:0.75rem;}
+.diag-poster{width:50px;height:75px;object-fit:cover;border-radius:6px;flex-shrink:0;}
+.diag-info{flex:1;}
+.diag-title{font-weight:700;font-size:0.9rem;margin-bottom:0.2rem;}
+.diag-meta{font-size:0.75rem;color:var(--muted);display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.4rem;}
+.diag-problema{font-size:0.72rem;background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);color:#ef4444;padding:0.15rem 0.5rem;border-radius:4px;display:inline-block;}
+
+/* TOAST */
+#toast{position:fixed;bottom:2rem;right:2rem;z-index:999;background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:0.85rem 1.25rem;font-size:0.88rem;box-shadow:var(--shadow);display:none;animation:fadeIn 0.2s;}
+#toast.ok{border-color:rgba(34,197,94,0.4);color:#22c55e;}
+#toast.err{border-color:rgba(239,68,68,0.4);color:#ef4444;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* SPINNER */
+.spinner-sm{width:18px;height:18px;border:2.5px solid rgba(255,255,255,0.15);border-top-color:var(--accent);border-radius:50%;animation:spin 0.6s linear infinite;display:inline-block;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Responsive */
+@media(max-width:700px){
+  .sidebar{display:none;}
+  .form-row{grid-template-columns:1fr;}
+  .stats-grid{grid-template-columns:repeat(2,1fr);}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <img src="/logo.png" class="login-logo" alt="PELIBOX"/>
+    <div class="login-title">Panel Administrativo</div>
+    <div class="login-sub">Acceso restringido — solo personal autorizado</div>
+    <div class="form-group">
+      <label>Usuario</label>
+      <input id="l-user" type="text" placeholder="admin" autocomplete="username"/>
+    </div>
+    <div class="form-group">
+      <label>Contraseña</label>
+      <input id="l-pass" type="password" placeholder="••••••••" autocomplete="current-password"/>
+    </div>
+    <button class="btn btn-accent btn-full" onclick="doLogin()">Ingresar</button>
+    <div id="login-error" class="login-error">Usuario o contraseña incorrectos.</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <!-- TOP BAR -->
+  <div class="top-bar">
+    <img src="/logo.png" class="top-bar-logo" alt="PELIBOX"/>
+    <span class="top-bar-title">Admin Panel</span>
+    <div class="top-bar-right">
+      <span class="user-badge">admin</span>
+      <button class="btn btn-sm btn-outline" onclick="doLogout()">Salir</button>
+    </div>
+  </div>
+
+  <div class="main-layout">
+    <!-- SIDEBAR -->
+    <nav class="sidebar">
+      <div class="nav-item active" onclick="showSection('dashboard')" data-sec="dashboard">Dashboard</div>
+      <div class="nav-item" onclick="showSection('peliculas')" data-sec="peliculas">Películas</div>
+      <div class="nav-item" onclick="showSection('series')" data-sec="series">Series</div>
+      <div class="nav-sep"></div>
+      <div class="nav-item" onclick="showSection('agregar')" data-sec="agregar">Agregar Título</div>
+      <div class="nav-item" onclick="showSection('tmdb')" data-sec="tmdb">Importar TMDB</div>
+      <div class="nav-sep"></div>
+      <div class="nav-item" onclick="showSection('diagnostico')" data-sec="diagnostico">Diagnóstico</div>
+      <div class="nav-item" onclick="showSection('autosync')" data-sec="autosync">AutoSync</div>
+    </nav>
+
+    <!-- CONTENT -->
+    <div class="content" id="content-area">
+      <!-- DASHBOARD -->
+      <section id="sec-dashboard">
+        <div class="section-title">Dashboard</div>
+        <div class="stats-grid" id="stats-grid"><div class="spinner-sm"></div></div>
+        <div id="alertas-container"></div>
+      </section>
+
+      <!-- PELICULAS -->
+      <section id="sec-peliculas" style="display:none;">
+        <div class="section-title">Películas</div>
+        <div class="search-bar">
+          <input id="q-peliculas" placeholder="Buscar por título o ID..." oninput="buscarTitulos('pelicula')"/>
+          <button class="btn btn-accent btn-sm" onclick="showSection('agregar')">+ Agregar</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Poster</th><th>ID</th><th>Título</th><th>Año</th><th>Nota</th><th>TMDB</th><th>Acciones</th></tr></thead>
+          <tbody id="tbody-peliculas"><tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--muted)"><div class="spinner-sm"></div></td></tr></tbody>
+        </table></div>
+        <div class="pagination" id="pag-peliculas"></div>
+      </section>
+
+      <!-- SERIES -->
+      <section id="sec-series" style="display:none;">
+        <div class="section-title">Series</div>
+        <div class="search-bar">
+          <input id="q-series" placeholder="Buscar por título o ID..." oninput="buscarTitulos('serie')"/>
+          <button class="btn btn-accent btn-sm" onclick="showSection('agregar')">+ Agregar</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Poster</th><th>ID</th><th>Título</th><th>Año</th><th>Nota</th><th>TMDB</th><th>Acciones</th></tr></thead>
+          <tbody id="tbody-series"><tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--muted)"><div class="spinner-sm"></div></td></tr></tbody>
+        </table></div>
+        <div class="pagination" id="pag-series"></div>
+      </section>
+
+      <!-- AGREGAR -->
+      <section id="sec-agregar" style="display:none;">
+        <div class="section-title">Agregar Título</div>
+        <div style="max-width:640px;">
+          <div class="form-row">
+            <div class="form-group-m">
+              <label>Tipo *</label>
+              <select id="add-tipo">
+                <option value="pelicula">Película</option>
+                <option value="serie">Serie</option>
+              </select>
+            </div>
+            <div class="form-group-m">
+              <label>TMDB ID (opcional — rellena automáticamente)</label>
+              <div style="display:flex;gap:0.5rem;">
+                <input id="add-tmdb-id" type="number" placeholder="Ej: 70523"/>
+                <button class="btn btn-sm btn-outline" onclick="preImportarTMDB('add')">Buscar</button>
+              </div>
+            </div>
+          </div>
+          <div class="tmdb-preview" id="add-preview">
+            <img id="add-preview-img" src="" alt=""/>
+            <div class="tmdb-preview-info">
+              <h3 id="add-preview-title"></h3>
+              <p id="add-preview-desc"></p>
+            </div>
+          </div>
+          <div class="form-group-m"><label>Título *</label><input id="add-titulo" placeholder="Título en español"/></div>
+          <div class="form-group-m"><label>Título original</label><input id="add-titulo-orig" placeholder="Original title"/></div>
+          <div class="form-group-m"><label>Sinopsis</label><textarea id="add-sinopsis"></textarea></div>
+          <div class="form-row">
+            <div class="form-group-m"><label>Año</label><input id="add-anio" type="number" placeholder="2024"/></div>
+            <div class="form-group-m"><label>Duración</label><input id="add-duracion" placeholder="120 min"/></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group-m"><label>Nota (0-10)</label><input id="add-nota" type="number" step="0.1" min="0" max="10"/></div>
+            <div class="form-group-m"><label>Géneros</label><input id="add-generos" placeholder="Accion, Drama"/></div>
+          </div>
+          <div class="form-group-m"><label>URL Poster</label><input id="add-poster" placeholder="https://..." oninput="prevImg('add-poster','add-poster-preview')"/></div>
+          <img id="add-poster-preview" class="preview-poster" src="" alt="" style="display:none;"/>
+          <div class="form-group-m"><label>URL Backdrop</label><input id="add-backdrop" placeholder="https://..."/></div>
+          <div style="display:flex;gap:0.75rem;margin-top:1rem;">
+            <button class="btn btn-accent" onclick="guardarNuevoTitulo()">Guardar Título</button>
+            <button class="btn btn-outline" onclick="limpiarFormAgregar()">Limpiar</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- IMPORTAR TMDB -->
+      <section id="sec-tmdb" style="display:none;">
+        <div class="section-title">Importar desde TMDB</div>
+        <div style="max-width:640px;">
+          <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1.25rem;">Pegá un ID de TMDB para importar automáticamente título, sinopsis, poster, backdrop, géneros y más.</p>
+          <div class="form-row">
+            <div class="form-group-m">
+              <label>TMDB ID</label>
+              <input id="tmdb-id-input" type="number" placeholder="Ej: 70523"/>
+            </div>
+            <div class="form-group-m">
+              <label>Tipo</label>
+              <select id="tmdb-tipo-select">
+                <option value="pelicula">Película</option>
+                <option value="serie">Serie</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-accent" onclick="importarTMDB()" id="tmdb-btn">Buscar y Sincronizar</button>
+          <div class="tmdb-preview" id="tmdb-preview" style="margin-top:1.25rem;">
+            <img id="tmdb-preview-img" src="" alt="" style="width:80px;height:120px;object-fit:cover;border-radius:8px;flex-shrink:0;"/>
+            <div class="tmdb-preview-info" style="flex:1;">
+              <h3 id="tmdb-preview-title"></h3>
+              <p id="tmdb-preview-desc" style="margin-bottom:0.75rem;"></p>
+              <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                <button class="btn btn-accent btn-sm" onclick="confirmarImportTMDB()">✓ Crear como nuevo título</button>
+              </div>
+            </div>
+          </div>
+          <div id="tmdb-result-msg" style="margin-top:0.75rem;font-size:0.85rem;"></div>
+        </div>
+      </section>
+
+      <!-- AUTOSYNC -->
+      <section id="sec-autosync" style="display:none;">
+        <div class="section-title">AutoSync — Novedades de Cuevana</div>
+        <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1.5rem;">
+          Escanea automáticamente Cuevana cada 15 minutos. Detecta películas y series nuevas
+          y las agrega al catálogo con fuentes completas.
+        </p>
+
+        <!-- Estado en tiempo real -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:1rem;margin-bottom:1.5rem;" id="sync-stats-grid">
+          <div class="stat-card"><div class="stat-card-val" id="sync-estado-val">—</div><div class="stat-card-label">Estado</div></div>
+          <div class="stat-card ok"><div class="stat-card-val" id="sync-total-val">—</div><div class="stat-card-label">Total agregados</div></div>
+          <div class="stat-card"><div class="stat-card-val" id="sync-ultimo-val">—</div><div class="stat-card-label">Último ciclo</div></div>
+          <div class="stat-card"><div class="stat-card-val" id="sync-intervalo-val">—</div><div class="stat-card-label">Intervalo</div></div>
+        </div>
+
+        <div style="display:flex;gap:0.75rem;margin-bottom:1.75rem;flex-wrap:wrap;align-items:center;">
+          <button class="btn btn-accent" onclick="forzarSync()" id="sync-force-btn">Forzar sync ahora</button>
+          <button class="btn btn-outline btn-sm" onclick="cargarSyncEstado()">↻ Actualizar estado</button>
+          <span id="sync-msg" style="font-size:0.82rem;color:var(--muted);"></span>
+        </div>
+
+        <!-- Historial de ciclos -->
+        <div class="section-title" style="font-size:0.95rem;">Historial de ciclos</div>
+        <div id="sync-historial" style="display:flex;flex-direction:column;gap:0.6rem;margin-top:0.75rem;">
+          <div style="color:var(--muted);font-size:0.85rem;">Cargando...</div>
+        </div>
+      </section>
+
+      <!-- DIAGNOSTICO -->
+      <section id="sec-diagnostico" style="display:none;">
+        <div class="section-title">Diagnóstico del Catálogo</div>
+        <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1.25rem;">Detecta problemas de asociación, contenido sin metadatos y duplicados.</p>
+        <button class="btn btn-outline btn-sm" onclick="cargarDiagnostico()" style="margin-bottom:1rem;">↻ Actualizar diagnóstico</button>
+        <div id="diag-container"><div class="spinner-sm"></div></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR -->
+<div class="modal-backdrop" id="modal-editar">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Editar Título</h2>
+      <button class="modal-close" onclick="cerrarModal()">✕</button>
+    </div>
+    <div class="form-group-m"><label>TMDB ID</label>
+      <div style="display:flex;gap:0.5rem;">
+        <input id="edit-tmdb-id" type="number"/>
+        <button class="btn btn-sm btn-outline" onclick="preImportarTMDB('edit')">Sync TMDB</button>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group-m"><label>Título</label><input id="edit-titulo"/></div>
+      <div class="form-group-m"><label>Título original</label><input id="edit-titulo-orig"/></div>
+    </div>
+    <div class="form-group-m"><label>Sinopsis</label><textarea id="edit-sinopsis"></textarea></div>
+    <div class="form-row">
+      <div class="form-group-m"><label>Año</label><input id="edit-anio" type="number"/></div>
+      <div class="form-group-m"><label>Duración</label><input id="edit-duracion"/></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group-m"><label>Nota</label><input id="edit-nota" type="number" step="0.1" min="0" max="10"/></div>
+      <div class="form-group-m"><label>Géneros</label><input id="edit-generos"/></div>
+    </div>
+    <div class="form-group-m"><label>URL Poster</label><input id="edit-poster" oninput="prevImg('edit-poster','edit-poster-preview')"/></div>
+    <img id="edit-poster-preview" class="preview-poster" src="" alt="" style="display:none;"/>
+    <div class="form-group-m"><label>URL Backdrop</label><input id="edit-backdrop"/></div>
+    <input type="hidden" id="edit-id"/>
+    <div style="display:flex;gap:0.75rem;margin-top:1.25rem;">
+      <button class="btn btn-accent" onclick="guardarEdicion()">💾 Guardar cambios</button>
+      <button class="btn btn-danger" onclick="eliminarTitulo()">🗑️ Eliminar</button>
+      <button class="btn btn-outline" onclick="cerrarModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  AUTH
+// ═══════════════════════════════════════════════════════
+let _token = localStorage.getItem('pb_admin_token') || '';
+let _tmdbData = null;
+
+async function doLogin() {
+  const user = document.getElementById('l-user').value.trim();
+  const pass = document.getElementById('l-pass').value;
+  const errEl = document.getElementById('login-error');
+  errEl.style.display = 'none';
+  try {
+    const r = await fetch('/admin/api/login', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({usuario: user, contrasena: pass})
+    });
+    const d = await r.json();
+    if (d.token) {
+      _token = d.token;
+      localStorage.setItem('pb_admin_token', _token);
+      mostrarApp();
+    } else {
+      errEl.style.display = 'block';
+    }
+  } catch(e) {
+    errEl.style.display = 'block';
+    errEl.textContent = 'Error de conexión.';
+  }
+}
+
+async function doLogout() {
+  await api('POST', '/logout', {}).catch(() => {});
+  localStorage.removeItem('pb_admin_token');
+  location.reload();
+}
+
+document.getElementById('l-pass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+
+// Auto-login si hay token guardado
+(async function() {
+  if (!_token) return;
+  const r = await fetch('/admin/api/stats', { headers: {'Authorization':'Bearer '+_token} });
+  if (r.ok) mostrarApp();
+})();
+
+function mostrarApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  document.getElementById('app').style.flexDirection = 'column';
+  cargarDashboard();
+}
+
+// ═══════════════════════════════════════════════════════
+//  API HELPER
+// ═══════════════════════════════════════════════════════
+async function api(method, ruta, body) {
+  const opts = {
+    method,
+    headers: {'Authorization':'Bearer '+_token, 'Content-Type':'application/json'}
+  };
+  if (body && method !== 'GET') opts.body = JSON.stringify(body);
+  const r = await fetch('/admin/api'+ruta, opts);
+  if (r.status === 401) { localStorage.removeItem('pb_admin_token'); location.reload(); }
+  return r.json();
+}
+
+// ═══════════════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════════════
+function showSection(name) {
+  document.querySelectorAll('[id^="sec-"]').forEach(s => s.style.display = 'none');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('sec-'+name).style.display = 'block';
+  document.querySelector(`[data-sec="${name}"]`)?.classList.add('active');
+  if (name === 'peliculas') cargarTitulos('pelicula');
+  if (name === 'series')    cargarTitulos('serie');
+  if (name === 'diagnostico') cargarDiagnostico();
+  if (name === 'autosync') { cargarSyncEstado(); clearInterval(_syncTimer); _syncTimer = setInterval(cargarSyncEstado, 10000); }
+  else if (_syncTimer) { clearInterval(_syncTimer); _syncTimer = null; }
+}
+
+// ═══════════════════════════════════════════════════════
+//  DASHBOARD
+// ═══════════════════════════════════════════════════════
+async function cargarDashboard() {
+  const stats = await api('GET', '/stats', null);
+  const grid = document.getElementById('stats-grid');
+  grid.innerHTML = `
+    <div class="stat-card ok"><div class="stat-card-val">${stats.total_peliculas?.toLocaleString()}</div><div class="stat-card-label">Películas</div></div>
+    <div class="stat-card ok"><div class="stat-card-val">${stats.total_series?.toLocaleString()}</div><div class="stat-card-label">Series</div></div>
+    <div class="stat-card"><div class="stat-card-val">${stats.total_episodios?.toLocaleString()}</div><div class="stat-card-label">Episodios</div></div>
+    <div class="stat-card"><div class="stat-card-val">${stats.total_fuentes?.toLocaleString()}</div><div class="stat-card-label">Fuentes</div></div>
+    <div class="stat-card ${stats.sin_poster > 0 ? 'warn' : 'ok'}"><div class="stat-card-val">${stats.sin_poster}</div><div class="stat-card-label">Sin poster</div></div>
+    <div class="stat-card ${stats.sin_sinopsis > 100 ? 'warn' : 'ok'}"><div class="stat-card-val">${stats.sin_sinopsis?.toLocaleString()}</div><div class="stat-card-label">Sin sinopsis</div></div>
+    <div class="stat-card ${stats.sin_fuentes > 100 ? 'danger' : 'warn'}"><div class="stat-card-val">${stats.sin_fuentes?.toLocaleString()}</div><div class="stat-card-label">Sin fuentes</div></div>
+    <div class="stat-card ${stats.duplicados > 0 ? 'warn' : 'ok'}"><div class="stat-card-val">${stats.duplicados}</div><div class="stat-card-label">Duplicados</div></div>
+    <div class="stat-card"><div class="stat-card-val">${stats.con_nota?.toLocaleString()}</div><div class="stat-card-label">Con calificación</div></div>
+  `;
+  const alertas = document.getElementById('alertas-container');
+  let al = '';
+  if (stats.sin_fuentes > 1000) al += `<div class="alert red">⚠️ ${stats.sin_fuentes.toLocaleString()} títulos sin fuentes de reproducción</div>`;
+  if (stats.duplicados > 0)     al += `<div class="alert">⚠️ ${stats.duplicados} títulos con nombre y año duplicados</div>`;
+  if (stats.sin_poster > 0)     al += `<div class="alert">⚠️ ${stats.sin_poster} títulos sin imagen de póster</div>`;
+  alertas.innerHTML = al || '<div style="color:var(--muted);font-size:0.85rem;">Sin alertas críticas.</div>';
+}
+
+// ═══════════════════════════════════════════════════════
+//  TÍTULOS TABLE
+// ═══════════════════════════════════════════════════════
+let _pagOffset = { pelicula: 0, serie: 0 };
+const _LIMITE = 50;
+
+async function cargarTitulos(tipo, offset = 0) {
+  _pagOffset[tipo] = offset;
+  const q = document.getElementById(`q-${tipo === 'pelicula' ? 'peliculas' : 'series'}`)?.value || '';
+  const data = await api('GET', `/titulos?tipo=${tipo}&q=${encodeURIComponent(q)}&offset=${offset}&limite=${_LIMITE}`, null);
+  const tbody = document.getElementById(`tbody-${tipo === 'pelicula' ? 'peliculas' : 'series'}`);
+  if (!data.items?.length) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--muted)">Sin resultados.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = data.items.map(item => `
+    <tr>
+      <td><img class="poster-thumb" src="${item.poster ? item.poster.replace('/w500/','/w92/').replace('/w200/','/w92/') : ''}" alt="" loading="lazy"/></td>
+      <td style="color:var(--muted);font-size:0.78rem;">${item.id}</td>
+      <td><div style="font-weight:600;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${item.titulo}">${item.titulo}</div></td>
+      <td>${item.anio || '—'}</td>
+      <td>${item.nota ? '★'+Number(item.nota).toFixed(1) : '—'}</td>
+      <td>${item.tmdb_id ? `<a href="https://www.themoviedb.org/${item.tipo==='serie'?'tv':'movie'}/${item.tmdb_id}" target="_blank" style="font-size:0.78rem;">#${item.tmdb_id}</a>` : '<span style="color:var(--muted)">—</span>'}</td>
+      <td><button class="btn btn-sm btn-outline" onclick="abrirEditar(${item.id})">✏️ Editar</button></td>
+    </tr>
+  `).join('');
+
+  // Paginación
+  const pagEl = document.getElementById(`pag-${tipo === 'pelicula' ? 'peliculas' : 'series'}`);
+  const total = data.total || 0;
+  const totalPags = Math.ceil(total / _LIMITE);
+  const pag = Math.floor(offset / _LIMITE) + 1;
+  let pagHtml = `<button class="page-btn-adm" ${pag<=1?'disabled':''} onclick="cargarTitulos('${tipo}', ${offset-_LIMITE})">← Ant</button>`;
+  pagHtml += `<span style="font-size:0.8rem;color:var(--muted);padding:0 0.5rem;">Pág ${pag} / ${totalPags} · ${total.toLocaleString()} total</span>`;
+  pagHtml += `<button class="page-btn-adm" ${pag>=totalPags?'disabled':''} onclick="cargarTitulos('${tipo}', ${offset+_LIMITE})">Sig →</button>`;
+  pagEl.innerHTML = pagHtml;
+}
+
+function buscarTitulos(tipo) {
+  clearTimeout(buscarTitulos._t);
+  buscarTitulos._t = setTimeout(() => cargarTitulos(tipo, 0), 300);
+}
+
+// ═══════════════════════════════════════════════════════
+//  EDITAR MODAL
+// ═══════════════════════════════════════════════════════
+async function abrirEditar(id) {
+  const data = await api('GET', `/titulo/${id}`, null);
+  document.getElementById('edit-id').value = id;
+  document.getElementById('edit-tmdb-id').value = data.tmdb_id || '';
+  document.getElementById('edit-titulo').value = data.titulo || '';
+  document.getElementById('edit-titulo-orig').value = data.titulo_original || '';
+  document.getElementById('edit-sinopsis').value = data.sinopsis || '';
+  document.getElementById('edit-anio').value = data.anio || '';
+  document.getElementById('edit-duracion').value = data.duracion || '';
+  document.getElementById('edit-nota').value = data.nota || '';
+  document.getElementById('edit-generos').value = data.generos || '';
+  document.getElementById('edit-poster').value = data.poster || '';
+  document.getElementById('edit-backdrop').value = data.backdrop || '';
+  prevImg('edit-poster','edit-poster-preview');
+  document.getElementById('modal-editar').classList.add('open');
+}
+
+function cerrarModal() {
+  document.getElementById('modal-editar').classList.remove('open');
+}
+
+async function guardarEdicion() {
+  const id = parseInt(document.getElementById('edit-id').value);
+  const payload = {
+    id,
+    titulo:           document.getElementById('edit-titulo').value,
+    titulo_original:  document.getElementById('edit-titulo-orig').value,
+    sinopsis:         document.getElementById('edit-sinopsis').value,
+    anio:             parseInt(document.getElementById('edit-anio').value) || null,
+    duracion:         document.getElementById('edit-duracion').value,
+    nota:             parseFloat(document.getElementById('edit-nota').value) || null,
+    generos:          document.getElementById('edit-generos').value,
+    poster:           document.getElementById('edit-poster').value,
+    backdrop:         document.getElementById('edit-backdrop').value,
+    tmdb_id:          parseInt(document.getElementById('edit-tmdb-id').value) || null,
+  };
+  const r = await api('POST', '/titulo/update', payload);
+  if (r.ok) { toast('Título actualizado', 'ok'); cerrarModal(); recargarActual(); }
+  else toast('Error al guardar: ' + (r.error||''), 'err');
+}
+
+async function eliminarTitulo() {
+  const id = parseInt(document.getElementById('edit-id').value);
+  const titulo = document.getElementById('edit-titulo').value;
+  if (!confirm(`¿Eliminar "${titulo}" (ID: ${id})?\n\nEsta acción NO se puede deshacer.`)) return;
+  const r = await api('POST', '/titulo/delete', {id});
+  if (r.ok) { toast('Título eliminado', 'ok'); cerrarModal(); recargarActual(); }
+  else toast('Error: ' + (r.error||''), 'err');
+}
+
+function recargarActual() {
+  const activo = document.querySelector('.nav-item.active')?.dataset?.sec;
+  if (activo === 'peliculas') cargarTitulos('pelicula', _pagOffset['pelicula']);
+  if (activo === 'series')    cargarTitulos('serie', _pagOffset['serie']);
+}
+
+// ═══════════════════════════════════════════════════════
+//  AGREGAR TÍTULO
+// ═══════════════════════════════════════════════════════
+async function guardarNuevoTitulo() {
+  const payload = {
+    tipo:            document.getElementById('add-tipo').value,
+    titulo:          document.getElementById('add-titulo').value.trim(),
+    titulo_original: document.getElementById('add-titulo-orig').value.trim(),
+    sinopsis:        document.getElementById('add-sinopsis').value.trim(),
+    anio:            parseInt(document.getElementById('add-anio').value) || null,
+    duracion:        document.getElementById('add-duracion').value.trim(),
+    nota:            parseFloat(document.getElementById('add-nota').value) || null,
+    generos:         document.getElementById('add-generos').value.trim(),
+    poster:          document.getElementById('add-poster').value.trim(),
+    backdrop:        document.getElementById('add-backdrop').value.trim(),
+    tmdb_id:         parseInt(document.getElementById('add-tmdb-id').value) || null,
+  };
+  if (!payload.titulo) { toast('El título es obligatorio', 'err'); return; }
+  const r = await api('POST', '/titulo/add', payload);
+  if (r.id) {
+    toast(`Título creado con ID ${r.id}`, 'ok');
+    limpiarFormAgregar();
+  } else {
+    toast('Error: ' + (r.error||''), 'err');
+  }
+}
+
+function limpiarFormAgregar() {
+  ['add-titulo','add-titulo-orig','add-sinopsis','add-anio','add-duracion','add-nota','add-generos','add-poster','add-backdrop','add-tmdb-id'].forEach(id => { document.getElementById(id).value = ''; });
+  document.getElementById('add-preview').classList.remove('show');
+  document.getElementById('add-poster-preview').style.display = 'none';
+}
+
+// ═══════════════════════════════════════════════════════
+//  TMDB IMPORT
+// ═══════════════════════════════════════════════════════
+async function importarTMDB() {
+  const id = document.getElementById('tmdb-id-input').value.trim();
+  const tipo = document.getElementById('tmdb-tipo-select').value;
+  if (!id || isNaN(id)) { toast('ID TMDB inválido', 'err'); return; }
+  const btn = document.getElementById('tmdb-btn');
+  btn.innerHTML = '<div class="spinner-sm" style="display:inline-block;vertical-align:middle;"></div> Buscando...';
+  btn.disabled = true;
+  const data = await api('GET', `/tmdb?id=${id}&tipo=${tipo}`, null);
+  btn.innerHTML = 'Buscar y Sincronizar'; btn.disabled = false;
+  if (data.error) { toast('Error: '+data.error, 'err'); return; }
+  _tmdbData = data;
+  document.getElementById('tmdb-preview-img').src = data.poster || '';
+  document.getElementById('tmdb-preview-title').textContent = data.titulo || '';
+  document.getElementById('tmdb-preview-desc').textContent = `${data.anio || ''} · ${data.generos || ''}\n${(data.sinopsis || '').substring(0,180)}...`;
+  document.getElementById('tmdb-preview').classList.add('show');
+}
+
+function confirmarImportTMDB() {
+  if (!_tmdbData) return;
+  // Pre-rellena el formulario de agregar
+  document.getElementById('add-tipo').value      = _tmdbData.tipo || 'pelicula';
+  document.getElementById('add-tmdb-id').value   = _tmdbData.tmdb_id || '';
+  document.getElementById('add-titulo').value    = _tmdbData.titulo || '';
+  document.getElementById('add-titulo-orig').value = _tmdbData.titulo_original || '';
+  document.getElementById('add-sinopsis').value  = _tmdbData.sinopsis || '';
+  document.getElementById('add-anio').value      = _tmdbData.anio || '';
+  document.getElementById('add-duracion').value  = _tmdbData.duracion || '';
+  document.getElementById('add-nota').value      = _tmdbData.nota || '';
+  document.getElementById('add-generos').value   = _tmdbData.generos || '';
+  document.getElementById('add-poster').value    = _tmdbData.poster || '';
+  document.getElementById('add-backdrop').value  = _tmdbData.backdrop || '';
+  prevImg('add-poster','add-poster-preview');
+  showSection('agregar');
+  toast('Datos importados — revisalos y guardá', 'ok');
+}
+
+async function preImportarTMDB(contexto) {
+  const idEl = document.getElementById(contexto+'-tmdb-id');
+  const tipo = contexto === 'edit'
+    ? (document.getElementById('edit-id').value ? 'pelicula' : 'pelicula')
+    : document.getElementById('add-tipo').value;
+  const id = idEl.value.trim();
+  if (!id || isNaN(id)) { toast('ID TMDB inválido', 'err'); return; }
+  const data = await api('GET', `/tmdb?id=${id}&tipo=${tipo}`, null);
+  if (data.error) { toast('Error: '+data.error, 'err'); return; }
+  if (contexto === 'add') {
+    document.getElementById('add-titulo').value = data.titulo || '';
+    document.getElementById('add-titulo-orig').value = data.titulo_original || '';
+    document.getElementById('add-sinopsis').value = data.sinopsis || '';
+    document.getElementById('add-anio').value = data.anio || '';
+    document.getElementById('add-nota').value = data.nota || '';
+    document.getElementById('add-generos').value = data.generos || '';
+    document.getElementById('add-poster').value = data.poster || '';
+    document.getElementById('add-backdrop').value = data.backdrop || '';
+    document.getElementById('add-add-preview-img') && (document.getElementById('add-preview-img').src = data.poster || '');
+    document.getElementById('add-preview-title').textContent = data.titulo || '';
+    document.getElementById('add-preview-desc').textContent = data.sinopsis?.substring(0,120) || '';
+    document.getElementById('add-preview').classList.add('show');
+    prevImg('add-poster','add-poster-preview');
+  } else {
+    document.getElementById('edit-titulo').value = data.titulo || '';
+    document.getElementById('edit-titulo-orig').value = data.titulo_original || '';
+    document.getElementById('edit-sinopsis').value = data.sinopsis || '';
+    document.getElementById('edit-anio').value = data.anio || '';
+    document.getElementById('edit-nota').value = data.nota || '';
+    document.getElementById('edit-generos').value = data.generos || '';
+    document.getElementById('edit-poster').value = data.poster || '';
+    document.getElementById('edit-backdrop').value = data.backdrop || '';
+    prevImg('edit-poster','edit-poster-preview');
+  }
+  toast('Datos TMDB cargados', 'ok');
+}
+
+// ═══════════════════════════════════════════════════════
+//  DIAGNÓSTICO
+// ═══════════════════════════════════════════════════════
+async function cargarDiagnostico() {
+  document.getElementById('diag-container').innerHTML = '<div class="spinner-sm"></div>';
+  const data = await api('GET', '/diagnostico', null);
+  if (!data.length) {
+    document.getElementById('diag-container').innerHTML = '<p style="color:var(--muted);">✅ No se detectaron problemas críticos.</p>';
+    return;
+  }
+  const html = data.map(p => {
+    if (p.problema === 'duplicado') {
+      return `<div class="diag-card">
+        <div class="diag-info">
+          <div class="diag-title">Duplicados</div>
+          <div class="diag-meta"><span>IDs: ${p.ids}</span><span>${p.c} copias</span><span>${p.tipo}</span></div>
+          <span class="diag-problema">Contenido duplicado</span>
+        </div>
+      </div>`;
+    }
+    return `<div class="diag-card">
+      <img class="diag-poster" src="${p.poster ? p.poster.replace('/w500/','/w92/') : ''}" alt=""/>
+      <div class="diag-info">
+        <div class="diag-title">${p.titulo}</div>
+        <div class="diag-meta"><span>ID: ${p.id}</span><span>${p.anio||'—'}</span><span>${p.tipo}</span><span>${p.n_fuentes} fuentes</span></div>
+        <span class="diag-problema">Sin TMDB ID — metadatos incompletos</span>
+        <div style="margin-top:0.5rem;">
+          <button class="btn btn-sm btn-outline" onclick="abrirEditar(${p.id})" style="font-size:0.72rem;">✏️ Editar</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('diag-container').innerHTML = `<p style="color:var(--muted);font-size:0.82rem;margin-bottom:1rem;">${data.length} problemas detectados</p>${html}`;
+}
+
+// ═══════════════════════════════════════════════════════
+//  AUTOSYNC
+// ═══════════════════════════════════════════════════════
+let _syncTimer = null;
+
+async function cargarSyncEstado() {
+  const s = await api('GET', '/sync/estado', null);
+  document.getElementById('sync-estado-val').textContent = s.corriendo ? 'Escaneando' : 'Inactivo';
+  document.getElementById('sync-total-val').textContent = s.total_agregados?.toLocaleString() || '0';
+  document.getElementById('sync-ultimo-val').textContent = s.nuevos_en_ultimo_ciclo + ' nuevos';
+  document.getElementById('sync-intervalo-val').textContent = s.intervalo_minutos + ' min';
+
+  const histEl = document.getElementById('sync-historial');
+  if (!s.historial?.length) {
+    histEl.innerHTML = '<div style="color:var(--muted);font-size:0.85rem;">Aún no hay ciclos completados. El primero arranca al iniciar el servidor.</div>';
+  } else {
+    histEl.innerHTML = s.historial.map(h => `
+      <div class="diag-card" style="padding:0.75rem 1rem;">
+        <div class="diag-info" style="flex:1;display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+          <span style="font-size:0.82rem;color:var(--muted);min-width:200px;">🕒 ${h.fin}</span>
+          <span style="font-size:0.85rem;font-weight:700;color:${h.nuevos > 0 ? '#22c55e' : 'var(--muted)'};">+${h.nuevos} nuevos</span>
+          <span style="font-size:0.8rem;color:${h.errores > 0 ? '#ef4444' : 'var(--muted)'};">${h.errores} errores</span>
+          ${h.detalles?.slice(0,3).map(d => `<span style="font-size:0.72rem;color:var(--muted);">${d}</span>`).join('') || ''}
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
+async function forzarSync() {
+  const btn = document.getElementById('sync-force-btn');
+  btn.disabled = true;
+  btn.innerHTML = 'Ejecutando...';
+  document.getElementById('sync-msg').textContent = 'Ciclo forzado — arranca en segundos...';
+  await api('POST', '/sync/forzar', {});
+  setTimeout(() => {
+    btn.disabled = false;
+    btn.innerHTML = 'Forzar sync ahora';
+    cargarSyncEstado();
+  }, 5000);
+}
+
+// ═══════════════════════════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════════════════════════
+function prevImg(inputId, imgId) {
+  const url = document.getElementById(inputId)?.value?.trim();
+  const img = document.getElementById(imgId);
+  if (!img) return;
+  if (url && (url.startsWith('http://') || url.startsWith('https://'))) {
+    img.src = url; img.style.display = 'block';
+  } else {
+    img.style.display = 'none';
+  }
+}
+
+let _toastTimer = null;
+function toast(msg, tipo) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = tipo || '';
+  el.style.display = 'block';
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3500);
+}
+</script>
+</body>
+</html>
+
+
+
+
+

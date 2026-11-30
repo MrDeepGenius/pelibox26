@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cuevana-scraper"
+version = "0.1.0"
+description = "Scraper CLI para el catálogo de cuevana3v.pro"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "beautifulsoup4>=4.12",
+    "curl-cffi>=0.7",
+    "lxml>=5.0",
+    "rich>=13.0",
+    "tenacity>=8.2",
+    "typer>=0.12",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[project.scripts]
+scrape = "cuevana.cli:app"
+
+[tool.setuptools.packages.find]
+include = ["cuevana*"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
