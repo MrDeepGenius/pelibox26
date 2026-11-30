@@ -1,4 +1,5 @@
 #!/bin/bash
+# Railway start script v3 - 2024-12-01
 set -e
 
 mkdir -p /data
