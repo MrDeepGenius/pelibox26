@@ -3232,7 +3232,7 @@ function mostrarCineLoader(titulo, poster) {
   else          cineLoaderPoster.style.display = 'none';
   cineLoaderEl.classList.add('active');
   if (cineLoaderTimer) clearTimeout(cineLoaderTimer);
-  cineLoaderTimer = setTimeout(ocultarCineLoader, 3500);
+  cineLoaderTimer = setTimeout(ocultarCineLoader, 15000);
 }
 
 function ocultarCineLoader() {
@@ -3892,7 +3892,11 @@ async function abrirFicha(id) {
   const preview = catalogo.find(x => x.id === id);
   mostrarCineLoader(preview?.titulo||'Cargando...', preview?.poster||'');
   try {
-    const res  = await fetch(`/api/ficha?id=${id}`);
+    const ctrl = new AbortController();
+    const tOut = setTimeout(() => ctrl.abort(), 20000);
+    const res  = await fetch(`/api/ficha?id=${id}`, { signal: ctrl.signal });
+    clearTimeout(tOut);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     const idx  = catalogo.findIndex(x => x.id === id);
     if (idx !== -1) catalogo[idx] = { ...catalogo[idx], ...data, fuentes_count: (data.fuentes||[]).length };
@@ -3903,7 +3907,11 @@ async function abrirFicha(id) {
       for (const eu of urls) fetch(`/api/resolver_stream?url=${encodeURIComponent(eu)}`).catch(() => {});
     }
     renderDetalle(data);
-  } catch (_err) { ocultarCineLoader(); }
+  } catch (err) {
+    ocultarCineLoader();
+    console.error('Error abriendo ficha:', err);
+    alert('No se pudo cargar la película. Intentá de nuevo.');
+  }
 }
 /* ═══════════════════════════════════════════════════════
    SIDEBAR CONTROLS
