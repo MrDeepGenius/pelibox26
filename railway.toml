@@ -4,5 +4,5 @@ builder = "nixpacks"
 [deploy]
 startCommand = "bash start.sh"
 healthcheckPath = "/"
-healthcheckTimeout = 30
+healthcheckTimeout = 60
 restartPolicyType = "on_failure"
