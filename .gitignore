@@ -5,8 +5,8 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 logs/
-data/
-*.db
+
+
 *.db-shm
 *.db-wal
 export.json
