@@ -282,7 +282,8 @@ def _reescribir_m3u8(contenido: str, base_url: str, referer: str) -> str:
     return "\n".join(lineas_nuevas)
 
 
-_TMDB_BEARER = (
+_TMDB_BEARER = os.environ.get(
+    "TMDB_BEARER",
     "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJmZGFmZTRhYjk2YjM0ZmFjYTEwMWI4ZTVlNTc0ZGQ2MyIsIm5iZiI6"
     "MTU1MTIzOTUwOS4yNjgsInN1YiI6IjVjNzYwOTU1MGUwYTI2MGI1MjFjMzY0OSIsInNjb3BlcyI6WyJhcGlfcm"
     "VhZCJdLCJ2ZXJzaW9uIjoxfQ.x9adJe0TsiyoShdYiSiAk4RfLa5TzZoSaJhK_FWGw4s"
