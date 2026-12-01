@@ -876,29 +876,21 @@ def _obtener_o_completar_ficha(titulo_id: int) -> dict[str, Any] | None:
                 ).fetchall()
             ]
             if not fuentes:
-                try:
-                    with ClienteHTTP(cfg) as cliente:
-                        html = cliente.obtener_html(str(datos["url"]))
-                    pelicula = parsear_ficha_pelicula(html, str(datos["url"]))
-                    upsert_titulo_completo(conn, pelicula)
-
-                    fila_act = conn.execute(
-                        "SELECT * FROM titulos WHERE id = ?", (titulo_id,)
-                    ).fetchone()
-                    if fila_act is not None:
-                        datos = dict(fila_act)
-                    fuentes = [
-                        dict(f)
-                        for f in conn.execute(
-                            "SELECT audio, servidor, embed, proxy "
-                            "FROM fuentes WHERE titulo_id = ? ORDER BY id",
-                            (titulo_id,),
-                        ).fetchall()
-                    ]
-                except Exception as exc:
-                    logger.exception(
-                        "No se pudo extraer película bajo demanda (%s): %s", datos["url"], exc
-                    )
+                # Scraping en background — no bloquea la respuesta
+                import threading
+                _url_peli = str(datos["url"])
+                def _scrape_bg():
+                    try:
+                        cfg2 = _config_interactiva()
+                        with ClienteHTTP(cfg2) as cliente:
+                            html = cliente.obtener_html(_url_peli)
+                        pelicula = parsear_ficha_pelicula(html, _url_peli)
+                        conn2 = conectar(cfg2.db_path)
+                        upsert_titulo_completo(conn2, pelicula)
+                        conn2.close()
+                    except Exception as exc:
+                        logger.warning("Scraping bg fallido (%s): %s", _url_peli, exc)
+                threading.Thread(target=_scrape_bg, daemon=True).start()
             for f in fuentes:
                 if not f.get("embed") and f.get("proxy"):
                     embed_limpio, _ = decodificar_proxy(str(f["proxy"]))
@@ -931,33 +923,26 @@ def _obtener_o_completar_ficha(titulo_id: int) -> dict[str, Any] | None:
             ).fetchall()
         ]
         if not episodios:
-            try:
-                with ClienteHTTP(cfg) as cliente:
-                    html_serie = cliente.obtener_html(str(datos["url"]))
-                    serie = parsear_ficha_serie(html_serie, str(datos["url"]))
-                    upsert_titulo_completo(conn, serie)
-                    for temp_url in serie.temporadas_urls:
-                        html_temp = cliente.obtener_html(temp_url)
-                        for ep in parsear_temporada(html_temp, temp_url):
-                            upsert_episodio(conn, titulo_id, ep)
-
-                fila_act = conn.execute(
-                    "SELECT * FROM titulos WHERE id = ?", (titulo_id,)
-                ).fetchone()
-                if fila_act is not None:
-                    datos = dict(fila_act)
-                episodios = [
-                    dict(e)
-                    for e in conn.execute(
-                        "SELECT id, temporada, episodio, titulo, url "
-                        "FROM episodios WHERE serie_id = ? ORDER BY temporada ASC, episodio ASC",
-                        (titulo_id,),
-                    ).fetchall()
-                ]
-            except Exception as exc:
-                logger.exception(
-                    "No se pudo extraer serie bajo demanda (%s): %s", datos["url"], exc
-                )
+            # Scraping en background sin bloquear
+            import threading
+            _url_serie = str(datos["url"])
+            _tid = titulo_id
+            def _scrape_serie_bg():
+                try:
+                    cfg2 = _config_interactiva()
+                    with ClienteHTTP(cfg2) as cliente:
+                        html_serie = cliente.obtener_html(_url_serie)
+                        serie = parsear_ficha_serie(html_serie, _url_serie)
+                        conn2 = conectar(cfg2.db_path)
+                        upsert_titulo_completo(conn2, serie)
+                        for temp_url in serie.temporadas_urls:
+                            html_temp = cliente.obtener_html(temp_url)
+                            for ep in parsear_temporada(html_temp, temp_url):
+                                upsert_episodio(conn2, _tid, ep)
+                        conn2.close()
+                except Exception as exc:
+                    logger.warning("Scraping serie bg fallido (%s): %s", _url_serie, exc)
+            threading.Thread(target=_scrape_serie_bg, daemon=True).start()
 
         datos["fuentes"] = []
         datos["episodios"] = episodios
