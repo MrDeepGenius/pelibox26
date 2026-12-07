@@ -3473,9 +3473,19 @@ async function reproducirUrl(url, btnActivo) {
     });
     hlsActual.loadSource(hls_url);
     hlsActual.attachMedia(video);
-    hlsActual.on(Hls.Events.MANIFEST_PARSED, (_e, data) => {
-      // Muestra el nivel de calidad actual en el HUD
-      video.play().catch(() => {});
+    const _alIniciarVideo = () => {
+      ocultarCineLoader();
+      const vloOk = document.getElementById('video-loading-overlay');
+      if (vloOk) vloOk.classList.add('oculto');
+    };
+    video.addEventListener('loadeddata', _alIniciarVideo, { once: true });
+    video.addEventListener('playing', _alIniciarVideo, { once: true });
+    hlsActual.on(Hls.Events.MANIFEST_PARSED, () => {
+      video.muted = false;
+      video.play().catch(() => {
+        video.muted = true;
+        video.play().catch(() => {});
+      });
     });
     hlsActual.on(Hls.Events.LEVEL_SWITCHED, (_e, data) => {
       // Actualiza indicador de calidad si existe
@@ -3536,12 +3546,25 @@ function prioridadIdioma(audio) {
   return 4;
 }
 
+function prioridadServidor(url) {
+  const u = (url||'').toLowerCase();
+  if (u.includes('lkhjerbhye3wikhoduh5xiczuvd')) return 0;
+  if (u.includes('vidlink.pro')) return 1;
+  if (u.includes('vsembed.ru'))  return 2;
+  if (u.includes('vibuxer.com')) return 3;
+  return 4;
+}
+
 function mostrarFuentes(fuentes) {
   serversEl.innerHTML = '';
   const reproducibles = (fuentes||[])
     .map(f => ({ ...f, urlPlay: f.embed || f.proxy }))
     .filter(f => f.urlPlay)
-    .sort((a,b) => prioridadIdioma(a.audio)-prioridadIdioma(b.audio));
+    .sort((a,b) => {
+      const diffIdioma = prioridadIdioma(a.audio) - prioridadIdioma(b.audio);
+      if (diffIdioma !== 0) return diffIdioma;
+      return prioridadServidor(a.urlPlay) - prioridadServidor(b.urlPlay);
+    });
   if (!reproducibles.length) {
     ocultarCineLoader();
     playerBox.innerHTML = `<div class="loader-wrap" style="color:var(--text-muted);">No se encontraron fuentes para este título.</div>`;
@@ -3562,9 +3585,15 @@ async function cargarEpisodio(ep, btnEp) {
   if (btnEp) btnEp.classList.add('active');
   serversEl.innerHTML = '';
   playerBox.innerHTML = `<div class="loader-wrap"><div class="spinner"></div><span>Cargando episodio ${ep.temporada}x${ep.episodio}...</span></div>`;
-  const res  = await fetch(`/api/episodio?url=${encodeURIComponent(ep.url)}`);
-  const data = await res.json();
-  mostrarFuentes(data.fuentes);
+  try {
+    const res  = await fetch(`/api/episodio?url=${encodeURIComponent(ep.url)}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    mostrarFuentes(data.fuentes || []);
+  } catch (err) {
+    ocultarCineLoader();
+    playerBox.innerHTML = `<div class="loader-wrap" style="color:var(--text-muted);">No se pudo cargar el episodio. Intentá otro servidor o episodio.</div>`;
+  }
 }
 
 function renderEpisodiosTemporada(tempNum) {
@@ -3731,7 +3760,7 @@ function renderDetalle(data) {
       <p class="detail-synopsis">${data.sinopsis || 'Sin sinopsis disponible.'}</p>
 
       <div class="detail-action-row" style="flex-wrap:wrap;gap:0.65rem;">
-        <button class="like-btn">span id="like-count">${likesInit}</span>)</button>
+        <button class="like-btn" id="btn-like">ME GUSTA (<span id="like-count">${likesInit}</span>)</button>
         <button class="like-btn" id="btn-ir-servidores">SERVIDORES</button>
       </div>
 
@@ -3893,7 +3922,7 @@ async function abrirFicha(id) {
   mostrarCineLoader(preview?.titulo||'Cargando...', preview?.poster||'');
   try {
     const ctrl = new AbortController();
-    const tOut = setTimeout(() => ctrl.abort(), 20000);
+    const tOut = setTimeout(() => ctrl.abort(), 60000);
     const res  = await fetch(`/api/ficha?id=${id}`, { signal: ctrl.signal });
     clearTimeout(tOut);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);

@@ -856,6 +856,17 @@ def _listar_titulos_con_conteo() -> list[dict[str, Any]]:
         conn.close()
 
 
+def _reescribir_dominio(url: str, base_url: str) -> str:
+    """Reemplaza el dominio guardado en BD por el dominio activo en CUEVANA_BASE."""
+    parsed_url = urlparse(url)
+    parsed_base = urlparse(base_url)
+    if not parsed_base.scheme or not parsed_base.netloc:
+        return url
+    ruta = parsed_url.path or "/"
+    query = f"?{parsed_url.query}" if parsed_url.query else ""
+    return f"{parsed_base.scheme}://{parsed_base.netloc}{ruta}{query}"
+
+
 def _obtener_o_completar_ficha(titulo_id: int) -> dict[str, Any] | None:
     """Devuelve la ficha y sus fuentes o episodios; si faltan, los extrae al vuelo."""
     cfg = _config_interactiva()
@@ -878,8 +889,9 @@ def _obtener_o_completar_ficha(titulo_id: int) -> dict[str, Any] | None:
             ]
             if not fuentes:
                 try:
+                    url_fetch = _reescribir_dominio(str(datos["url"]), cfg.base_url)
                     with ClienteHTTP(cfg) as cliente:
-                        html = cliente.obtener_html(str(datos["url"]))
+                        html = cliente.obtener_html(url_fetch)
                     pelicula = parsear_ficha_pelicula(html, str(datos["url"]))
                     upsert_titulo_completo(conn, pelicula)
 
@@ -933,12 +945,14 @@ def _obtener_o_completar_ficha(titulo_id: int) -> dict[str, Any] | None:
         ]
         if not episodios:
             try:
+                url_fetch = _reescribir_dominio(str(datos["url"]), cfg.base_url)
                 with ClienteHTTP(cfg) as cliente:
-                    html_serie = cliente.obtener_html(str(datos["url"]))
+                    html_serie = cliente.obtener_html(url_fetch)
                     serie = parsear_ficha_serie(html_serie, str(datos["url"]))
                     upsert_titulo_completo(conn, serie)
                     for temp_url in serie.temporadas_urls:
-                        html_temp = cliente.obtener_html(temp_url)
+                        temp_fetch = _reescribir_dominio(temp_url, cfg.base_url)
+                        html_temp = cliente.obtener_html(temp_fetch)
                         for ep in parsear_temporada(html_temp, temp_url):
                             upsert_episodio(conn, titulo_id, ep)
 
@@ -982,8 +996,9 @@ def _obtener_o_completar_ficha(titulo_id: int) -> dict[str, Any] | None:
 def _obtener_fuentes_episodio(url_episodio: str) -> dict[str, Any]:
     """Extrae al vuelo las fuentes de reproducción de un episodio concreto."""
     cfg = _config_interactiva()
+    url_fetch = _reescribir_dominio(url_episodio, cfg.base_url)
     with ClienteHTTP(cfg) as cliente:
-        html = cliente.obtener_html(url_episodio)
+        html = cliente.obtener_html(url_fetch)
     ep = parsear_ficha_episodio(html, url_episodio)
     return {
         "temporada": ep.temporada,
