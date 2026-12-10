@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: pelibox26
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: bash start.sh
+    envVars:
+      - key: CUEVANA_BASE
+        value: https://cuevana3v.pro
+      - key: CUEVANA_DB
+        value: ./data/cuevana.db
+      - key: CUEVANA_LOG
+        value: ./logs/scrape.log
+      - key: CUEVANA_RATE_LIMIT
+        value: "1.5"
+      - key: CUEVANA_MAX_CONCURRENCIA
+        value: "4"
+      - key: PORT
+        value: "8000"
