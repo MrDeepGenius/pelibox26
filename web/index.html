@@ -1796,6 +1796,180 @@
       z-index: 9999;
     }
     body.tv-mode #tv-indicator { display: block; }
+
+    /* ── TV: Reproductor fullscreen ───────────────────────── */
+    body.tv-mode .cinema-backdrop {
+      z-index: 999 !important;
+    }
+    body.tv-mode .cinema-stage video,
+    body.tv-mode .cinema-stage iframe {
+      object-fit: contain !important;
+      width: 100vw !important;
+      height: 100vh !important;
+    }
+    /* HUD TV — controles enormes, siempre visible hasta idle */
+    body.tv-mode .cinema-hud {
+      padding: 2.5rem 3rem !important;
+    }
+    body.tv-mode .cinema-hud.idle {
+      opacity: 0;
+      pointer-events: none;
+    }
+    body.tv-mode .cinema-title {
+      font-size: 1.6rem !important;
+      font-weight: 800 !important;
+    }
+    body.tv-mode .cinema-icon-btn {
+      height: 52px !important;
+      padding: 0 24px !important;
+      font-size: 1rem !important;
+      border-radius: 999px !important;
+    }
+    body.tv-mode .cinema-play-circle {
+      width: 80px !important;
+      height: 80px !important;
+      font-size: 1.3rem !important;
+    }
+    body.tv-mode .cinema-seek-btn {
+      width: 60px !important;
+      height: 60px !important;
+      font-size: 1rem !important;
+    }
+    body.tv-mode .cinema-bottom-actions button {
+      height: 48px !important;
+      padding: 0 20px !important;
+      font-size: 0.95rem !important;
+    }
+    body.tv-mode #cp-scrubber {
+      height: 8px !important;
+    }
+    body.tv-mode .cinema-menu-btn {
+      height: 48px !important;
+      padding: 0 20px !important;
+      font-size: 0.95rem !important;
+    }
+
+    /* ── TV: Hero Netflix-style ───────────────────────────── */
+    body.tv-mode #hero-carousel {
+      min-height: 100vh !important;
+      max-height: 100vh !important;
+    }
+    body.tv-mode .hero-title {
+      font-size: clamp(2.5rem, 4vw, 4.5rem) !important;
+    }
+    body.tv-mode .hero-desc {
+      font-size: 1.15rem !important;
+      -webkit-line-clamp: 4 !important;
+    }
+    body.tv-mode .btn-hero-primary,
+    body.tv-mode .btn-hero-secondary {
+      padding: 1.1rem 2.4rem !important;
+      font-size: 1.15rem !important;
+      border-radius: 8px !important;
+    }
+    body.tv-mode .btn-hero-primary:focus,
+    body.tv-mode .btn-hero-secondary:focus {
+      transform: scale(1.07) !important;
+      outline: 4px solid #fff !important;
+    }
+
+    /* ── TV: Filas de catálogo estilo Netflix ─────────────── */
+    body.tv-mode .sections-container {
+      padding: 0 3rem 4rem !important;
+    }
+    body.tv-mode .row-title {
+      font-size: 1.4rem !important;
+      font-weight: 800 !important;
+    }
+    body.tv-mode .catalog-card {
+      flex: 0 0 220px !important;
+      width: 220px !important;
+      transition: transform 0.2s cubic-bezier(.22,1,.36,1), box-shadow 0.2s !important;
+    }
+    body.tv-mode .catalog-card:focus {
+      transform: scale(1.14) !important;
+      box-shadow: 0 0 0 4px var(--accent), 0 20px 48px rgba(0,0,0,0.9) !important;
+      z-index: 20 !important;
+      outline: none !important;
+    }
+    body.tv-mode .catalog-card:focus .card-overlay {
+      opacity: 1 !important;
+    }
+    /* Preview card ampliada al tener foco */
+    body.tv-mode .catalog-card:focus .card-poster-wrap img {
+      transform: scale(1.07) !important;
+    }
+
+    /* ── TV: Ficha de detalle ─────────────────────────────── */
+    body.tv-mode .detail-body {
+      padding: 2rem 5vw !important;
+    }
+    body.tv-mode .detail-title {
+      font-size: 3rem !important;
+    }
+    body.tv-mode .detail-synopsis {
+      font-size: 1.1rem !important;
+      line-height: 1.7 !important;
+      max-width: 70vw !important;
+    }
+    body.tv-mode .btn-detail-primary {
+      padding: 1.1rem 2.8rem !important;
+      font-size: 1.2rem !important;
+    }
+    body.tv-mode .btn-detail-outline {
+      padding: 1.1rem 2.4rem !important;
+      font-size: 1.1rem !important;
+    }
+    body.tv-mode .btn-detail-primary:focus,
+    body.tv-mode .btn-detail-outline:focus,
+    body.tv-mode .btn-detail-icon:focus {
+      transform: scale(1.08) !important;
+      outline: 4px solid var(--accent) !important;
+    }
+    body.tv-mode .server-btn {
+      padding: 0.9rem 1.8rem !important;
+      font-size: 1.05rem !important;
+    }
+    body.tv-mode .server-btn:focus {
+      transform: scale(1.06) !important;
+    }
+
+    /* ── TV: home-card en secciones ───────────────────────── */
+    body.tv-mode .home-card {
+      width: 200px !important;
+      transition: transform 0.2s cubic-bezier(.22,1,.36,1) !important;
+    }
+    body.tv-mode .home-card:focus {
+      transform: scale(1.12) !important;
+      outline: 4px solid var(--accent) !important;
+      outline-offset: 3px !important;
+      box-shadow: 0 20px 48px rgba(0,0,0,0.9) !important;
+      z-index: 20 !important;
+    }
+    body.tv-mode .home-card:focus .home-card-overlay {
+      opacity: 1 !important;
+    }
+
+    /* ── TV: scroll horizontal de filas sin scrollbar ─────── */
+    body.tv-mode .row-track,
+    body.tv-mode .home-row-track {
+      scroll-behavior: smooth !important;
+      overflow-x: hidden !important;
+    }
+
+    /* ── TV: ocultar elementos que no sirven en TV ────────── */
+    body.tv-mode #pelibox-ai-btn,
+    body.tv-mode .ad-wrap,
+    body.tv-mode #scroll-sentinel {
+      display: none !important;
+    }
+    /* ── TV: foco en botones de paginación ───────────────── */
+    body.tv-mode .page-btn:focus {
+      background: var(--accent) !important;
+      border-color: var(--accent) !important;
+      transform: scale(1.1) !important;
+      outline: none !important;
+    }
     .loader-wrap { display: flex; flex-direction: column; align-items: center; gap: 0.9rem; color: var(--text-muted); font-size: 0.9rem; }
     @media (max-width: 1024px) {
       .sections-container { padding: 1.5rem 1.25rem 3rem; }
@@ -3427,6 +3601,8 @@ async function cargarCatalogo() {
   aplicarFiltros(false);
   cargarSecciones();
   cargarLogos();
+  // Disparar evento para modo TV
+  window.dispatchEvent(new Event('pelibox:catalogoCargado'));
 }
 /* ═══════════════════════════════════════════════════════
    CINE LOADER
@@ -3516,8 +3692,13 @@ function mostrarHudTemporal() {
   cinemaHudEl.classList.remove('idle');
   if (hudIdleTimer) clearTimeout(hudIdleTimer);
   const video = document.getElementById('native-video');
+  const delay = document.body.classList.contains('tv-mode') ? 5000 : 3200;
   if (video && !video.paused && !cinemaHudEl.classList.contains('locked')) {
-    hudIdleTimer = setTimeout(() => { cerrarPopovers(); cinemaHudEl.classList.add('idle'); }, 3200);
+    hudIdleTimer = setTimeout(() => { cerrarPopovers(); cinemaHudEl.classList.add('idle'); }, delay);
+  }
+  // En TV: enfocar el botón play cuando aparece el HUD
+  if (document.body.classList.contains('tv-mode')) {
+    setTimeout(() => document.getElementById('cp-play')?.focus({ preventScroll: true }), 50);
   }
 }
 
@@ -3819,8 +4000,14 @@ function renderEpisodiosTemporada(tempNum) {
 function abrirReproductorModal(data, fuenteInicial = null) {
   mostrarCineLoader(data.titulo || 'Cargando...', data.poster || '');
   backdropEl.classList.add('open');
-  if (backdropEl.requestFullscreen) {
-    backdropEl.requestFullscreen().then(() => {
+  // En TV: asegurar que el backdrop esté por encima de todo
+  if (document.body.classList.contains('tv-mode')) {
+    backdropEl.style.zIndex = '9999';
+  }
+  const fsEl = backdropEl;
+  const tryFullscreen = fsEl.requestFullscreen || fsEl.webkitRequestFullscreen || fsEl.mozRequestFullScreen || fsEl.msRequestFullscreen;
+  if (tryFullscreen) {
+    tryFullscreen.call(fsEl).then(() => {
       if (window.innerWidth <= 900 && screen.orientation?.lock)
         screen.orientation.lock('landscape').catch(() => {});
     }).catch(() => {});
@@ -4671,11 +4858,9 @@ if ('serviceWorker' in navigator) {
    MODO TV — detección y navegación con control remoto
 ═══════════════════════════════════════════════════════ */
 (function() {
-  // Detectar TV: pantalla grande + no touch, o user agent de Android TV
   const isTV = () => {
     const ua = navigator.userAgent.toLowerCase();
     if (ua.includes('tv') || ua.includes('androidtv') || ua.includes('firetv') || ua.includes('webos') || ua.includes('tizen')) return true;
-    // Pantalla grande sin touch
     if (window.innerWidth >= 1200 && !('ontouchstart' in window) && window.innerHeight >= 600) return true;
     return false;
   };
@@ -4693,32 +4878,71 @@ if ('serviceWorker' in navigator) {
     localStorage.setItem('pelibox_tv', '0');
   }
 
-  // Restaurar preferencia guardada
   if (localStorage.getItem('pelibox_tv') === '1') activarTV();
   else if (localStorage.getItem('pelibox_tv') === '0') desactivarTV();
   else if (tvMode) activarTV();
 
-  // Activar TV si se usa el teclado/control (cualquier flecha)
   window.addEventListener('keydown', e => {
     if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key) && !tvMode) {
       activarTV();
     }
   }, { once: true });
 
-  // Teclas del control remoto Android TV
-  const TV_KEYS = {
-    'ArrowUp':    'up',
-    'ArrowDown':  'down',
-    'ArrowLeft':  'left',
-    'ArrowRight': 'right',
-    'Enter':      'enter',
-    'Backspace':  'back',
-    'Escape':     'back',
-    ' ':          'enter',
-  };
+  // ── Lógica de navegación por filas estilo Netflix ──────────
+  // Una fila = un contenedor horizontal (.row-track, .home-row-track)
+  // Dentro de una fila nos movemos con ← →
+  // Entre filas nos movemos con ↑ ↓
 
-  // Obtener todos los elementos focusables visibles
-  function getFocusables() {
+  let filaActual   = -1;   // índice en el array de filas
+  let cardActual   = 0;    // índice dentro de la fila
+
+  function getFilas() {
+    // Prioridad: filas de catalog rows, home rows, luego cualquier otro grupo
+    const selectores = [
+      '#catalog-rows-container .row-track',
+      '#secciones-container .home-row-track',
+      '.row-track',
+      '.home-row-track',
+    ];
+    const vistas = {
+      player:  document.getElementById('modal-backdrop')?.classList.contains('open'),
+      detalle: document.getElementById('detail-view')?.classList.contains('open'),
+    };
+    if (vistas.player || vistas.detalle) return [];
+
+    const filas = [];
+    for (const sel of selectores) {
+      document.querySelectorAll(sel).forEach(track => {
+        const cards = Array.from(track.querySelectorAll('[tabindex="0"], button'));
+        if (cards.length > 0 && !filas.includes(track)) filas.push(track);
+      });
+    }
+    return filas;
+  }
+
+  function getCardsEnFila(track) {
+    return Array.from(track.querySelectorAll('[tabindex="0"], button')).filter(el => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    });
+  }
+
+  // Enfocar una card específica y hacer scroll suave dentro de la fila
+  function enfocarCard(track, idx) {
+    const cards = getCardsEnFila(track);
+    if (!cards.length) return;
+    idx = Math.max(0, Math.min(idx, cards.length - 1));
+    cardActual = idx;
+    const card = cards[idx];
+    card.focus({ preventScroll: true });
+    // Scroll horizontal suave dentro del track
+    card.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+    // Scroll vertical para que la fila esté visible
+    track.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
+  // Obtener todos los elementos focusables fuera de las filas de cards
+  function getFocusablesGenericos() {
     return Array.from(document.querySelectorAll(
       'button:not([disabled]), [tabindex="0"], a[href], input:not([disabled]), select:not([disabled])'
     )).filter(el => {
@@ -4727,51 +4951,34 @@ if ('serviceWorker' in navigator) {
     });
   }
 
-  // Encontrar el elemento más cercano en la dirección indicada
-  function moverFoco(dir) {
-    const focusables = getFocusables();
+  // Mover foco genérico (usado dentro del player y detalle)
+  function moverFocoGenerico(dir) {
+    const focusables = getFocusablesGenericos();
     if (!focusables.length) return;
-
     const actual = document.activeElement;
-    const rActual = actual ? actual.getBoundingClientRect() : null;
-
-    if (!rActual || !focusables.includes(actual)) {
-      // Si no hay foco, ponemos en el primero visible
+    if (!actual || !focusables.includes(actual)) {
       focusables[0].focus({ preventScroll: false });
       return;
     }
-
+    const rActual = actual.getBoundingClientRect();
     const cx = rActual.left + rActual.width  / 2;
     const cy = rActual.top  + rActual.height / 2;
-
-    let mejor = null;
-    let mejorScore = Infinity;
-
+    let mejor = null, mejorScore = Infinity;
     for (const el of focusables) {
       if (el === actual) continue;
       const r  = el.getBoundingClientRect();
       const ex = r.left + r.width  / 2;
       const ey = r.top  + r.height / 2;
-      const dx = ex - cx;
-      const dy = ey - cy;
-
-      // Filtrar por dirección
-      if (dir === 'up'    && dy >= 0) continue;
-      if (dir === 'down'  && dy <= 0) continue;
-      if (dir === 'left'  && dx >= 0) continue;
-      if (dir === 'right' && dx <= 0) continue;
-
-      // Score: distancia con penalización por desviación lateral
+      const dx = ex - cx, dy = ey - cy;
+      if (dir === 'up'    && dy >= -5) continue;
+      if (dir === 'down'  && dy <= 5)  continue;
+      if (dir === 'left'  && dx >= -5) continue;
+      if (dir === 'right' && dx <= 5)  continue;
       const dist = Math.sqrt(dx*dx + dy*dy);
       const desv = dir === 'up' || dir === 'down' ? Math.abs(dx) : Math.abs(dy);
-      const score = dist + desv * 2;
-
-      if (score < mejorScore) {
-        mejorScore = score;
-        mejor = el;
-      }
+      const score = dist + desv * 1.5;
+      if (score < mejorScore) { mejorScore = score; mejor = el; }
     }
-
     if (mejor) {
       mejor.focus({ preventScroll: false });
       mejor.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -4780,35 +4987,118 @@ if ('serviceWorker' in navigator) {
 
   document.addEventListener('keydown', e => {
     if (!tvMode) return;
-    const accion = TV_KEYS[e.key];
-    if (!accion) return;
 
-    if (accion === 'back') {
-      // Escape/Back: cerrar modal o volver
-      const backdrop = document.getElementById('modal-backdrop');
-      if (backdrop && backdrop.classList.contains('open')) {
+    const backdropOpen = document.getElementById('modal-backdrop')?.classList.contains('open');
+    const detalleOpen  = document.getElementById('detail-view')?.classList.contains('open');
+
+    // ── Escape / Back ──
+    if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'GoBack') {
+      if (backdropOpen) {
         document.getElementById('m-close')?.click();
-        e.preventDefault();
-        return;
+        e.preventDefault(); return;
       }
-      const detalle = document.getElementById('detail-view');
-      if (detalle && detalle.classList.contains('open')) {
+      if (detalleOpen) {
         document.getElementById('detail-back-btn')?.click();
-        e.preventDefault();
-        return;
+        e.preventDefault(); return;
       }
       return;
     }
 
-    if (['up','down','left','right'].includes(accion)) {
-      e.preventDefault();
-      moverFoco(accion);
+    // ── Enter en el reproductor muestra/oculta HUD ──
+    if (e.key === 'Enter' && backdropOpen) {
+      const hud = document.getElementById('cinema-hud');
+      if (hud) {
+        hud.classList.toggle('idle');
+        if (!hud.classList.contains('idle')) {
+          // Enfocar play/pausa automáticamente
+          setTimeout(() => document.getElementById('cp-play')?.focus(), 50);
+        }
+      }
+      e.preventDefault(); return;
+    }
+
+    // ── Dentro del reproductor o detalle: navegación genérica ──
+    if (backdropOpen || detalleOpen) {
+      if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) {
+        const dir = { ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right' }[e.key];
+        moverFocoGenerico(dir);
+        e.preventDefault();
+      }
       return;
+    }
+
+    // ── En el HOME: navegación por filas estilo Netflix ──
+    const filas = getFilas();
+    if (!filas.length) {
+      // No hay filas visibles, navegación genérica
+      if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) {
+        const dir = { ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right' }[e.key];
+        moverFocoGenerico(dir);
+        e.preventDefault();
+      }
+      return;
+    }
+
+    // Inicializar fila si no hay ninguna activa
+    if (filaActual < 0 || filaActual >= filas.length) {
+      filaActual = 0; cardActual = 0;
+    }
+
+    // Detectar fila activa por el elemento enfocado actualmente
+    const focused = document.activeElement;
+    filas.forEach((track, i) => {
+      const cards = getCardsEnFila(track);
+      const idx = cards.indexOf(focused);
+      if (idx >= 0) { filaActual = i; cardActual = idx; }
+    });
+
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      const cards = getCardsEnFila(filas[filaActual]);
+      if (cardActual < cards.length - 1) {
+        enfocarCard(filas[filaActual], cardActual + 1);
+      }
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      if (cardActual > 0) {
+        enfocarCard(filas[filaActual], cardActual - 1);
+      }
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (filaActual < filas.length - 1) {
+        filaActual++;
+        enfocarCard(filas[filaActual], cardActual);
+      } else {
+        // Al bajar de la última fila, ir a botones de paginación si existen
+        const pgBtn = document.querySelector('.page-btn');
+        if (pgBtn) pgBtn.focus();
+      }
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (filaActual > 0) {
+        filaActual--;
+        enfocarCard(filas[filaActual], cardActual);
+      } else {
+        // Al subir de la primera fila, ir al header
+        document.querySelector('.header-nav-link')?.focus();
+      }
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      focused?.click();
     }
   });
 
-  // Exponer para el botón manual en header
-  window._tvActivar   = activarTV;
+  // Al abrir la app en TV, poner foco en la primera card automáticamente
+  window.addEventListener('pelibox:catalogoCargado', () => {
+    if (!tvMode) return;
+    setTimeout(() => {
+      filaActual = 0; cardActual = 0;
+      const filas = getFilas();
+      if (filas.length) enfocarCard(filas[0], 0);
+    }, 300);
+  });
+
+  window._tvActivar    = activarTV;
   window._tvDesactivar = desactivarTV;
   window._tvModeActivo = () => tvMode;
 })();
