@@ -2351,9 +2351,6 @@
   <!-- HERO CAROUSEL -->
   <section id="hero-carousel" aria-label="Estrenos destacados"></section>
 
-  <!-- BANNER ADSTERRA — HOME (debajo del hero) -->
-  <div id="ad-home-hero" class="ad-wrap"></div>
-
   <div class="sections-container">
 
     <!-- TOP 10 -->
@@ -2402,6 +2399,9 @@
 
     <!-- Paginación numerada -->
     <div id="pagination" class="pagination"></div>
+
+    <!-- Banner Adsterra debajo de paginación -->
+    <div id="ad-grid-bottom" class="ad-wrap" style="display:none;"></div>
 
     <!-- Scroll sentinel -->
     <div id="scroll-sentinel">
@@ -2796,8 +2796,8 @@ function _buildSecciones() {
     for (const item of items) track.appendChild(_crearCatalogCard(item));
     catalogRowsCont.appendChild(sec);
 
-    // Banner después de la 2da fila
-    if (catalogRowsCont.children.length === 2) {
+    // Banner después de la 2da fila — eliminado, banner va abajo del grid
+    if (false && catalogRowsCont.children.length === 2) {
       const adDiv = document.createElement('div');
       adDiv.className = 'ad-wrap';
       adDiv.id = 'ad-catalogo-row';
@@ -2840,6 +2840,8 @@ function aplicarFiltros(resetPagina = true) {
   if (filtrosBar)         filtrosBar.style.display         = mostrarGrid ? 'flex' : 'none';
   if (gridEl)             gridEl.style.display             = mostrarGrid ? 'grid' : 'none';
   if (pagEl)              pagEl.style.display              = mostrarGrid ? 'flex' : 'none';
+  const adGrid = document.getElementById('ad-grid-bottom');
+  if (adGrid)             adGrid.style.display             = mostrarGrid ? 'flex' : 'none';
 
   if (filtrosTitulo) {
     const nombres = { pelicula: 'Películas', serie: 'Series', todos: 'Resultados' };
@@ -2908,6 +2910,10 @@ function renderPagina() {
   if (!pagEl) return;
   pagEl.innerHTML = '';
   if (totalPaginas <= 1) return;
+
+  // Activar banner debajo del grid (solo la primera vez)
+  const adGrid = document.getElementById('ad-grid-bottom');
+  if (adGrid) AdsterraBanner(adGrid, 'gridBottom');
 
   const rango = 2; // páginas a mostrar a cada lado de la actual
   const crearBtn = (label, pagina, activo = false, deshabilitado = false) => {
@@ -3331,8 +3337,6 @@ async function cargarCatalogo() {
   aplicarFiltros(false);
   cargarSecciones();
   cargarLogos();
-  // Banner home — se activa después de cargar el catálogo
-  AdsterraBanner(document.getElementById('ad-home-hero'), 'homeHero');
 }
 /* ═══════════════════════════════════════════════════════
    CINE LOADER
@@ -3870,8 +3874,6 @@ function renderDetalle(data) {
 
       <p class="detail-synopsis">${data.sinopsis || 'Sin sinopsis disponible.'}</p>
 
-      <div id="ad-ficha-sinopsis" class="ad-wrap"></div>
-
       <div class="detail-action-row" style="flex-wrap:wrap;gap:0.65rem;">
         <button class="like-btn" id="btn-like">ME GUSTA (<span id="like-count">${likesInit}</span>)</button>
         <button class="like-btn" id="btn-ir-servidores">SERVIDORES</button>
@@ -3903,6 +3905,8 @@ function renderDetalle(data) {
       </div>
 
       ${similaresHtml}
+
+      <div id="ad-ficha-bottom" class="ad-wrap" style="margin-top:2rem;margin-bottom:2rem;"></div>
     </div>
   `;
 
@@ -3910,8 +3914,8 @@ function renderDetalle(data) {
   const sidKey = localStorage.getItem('pelibox_sid') || `u_${Math.random().toString(36).slice(2,10)}`;
   localStorage.setItem('pelibox_sid', sidKey);
 
-  // Banner ficha — se activa después de renderizar el HTML
-  setTimeout(() => AdsterraBanner(document.getElementById('ad-ficha-sinopsis'), 'fichaSinopsis'), 100);
+  // Banner ficha — al final del detalle
+  setTimeout(() => AdsterraBanner(document.getElementById('ad-ficha-bottom'), 'fichaSinopsis'), 100);
   const enviarLatido = async () => {
     if (!detailViewEl.classList.contains('open')) return;
     try {
@@ -4499,9 +4503,10 @@ const scrollLoader = document.getElementById('scroll-loader');
 const AD_CONFIG = {
   habilitado: true,          // master switch
   ubicaciones: {
-    homeHero:   true,        // debajo del hero en home
-    catalogoRow: true,       // entre filas del catálogo (después de la 2da)
-    fichaSinopsis: true,     // en ficha, después de sinopsis
+    homeHero:    false,       // desactivado
+    catalogoRow: false,       // desactivado
+    gridBottom:  true,        // debajo de películas/series
+    fichaSinopsis: true,      // en ficha, al final
   },
   mobile: {
     key:    '5145dbf9458aafab954b2e2994e4d367',
