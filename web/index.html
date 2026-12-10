@@ -2400,7 +2400,10 @@
 
     <div id="grid" class="grid" style="display:none;"></div>
 
-    <!-- Scroll sentinel (infinite scroll) -->
+    <!-- Paginación numerada -->
+    <div id="pagination" class="pagination"></div>
+
+    <!-- Scroll sentinel -->
     <div id="scroll-sentinel">
       <div id="scroll-loader" style="display:none;"><div class="spinner"></div></div>
     </div>
@@ -2836,6 +2839,7 @@ function aplicarFiltros(resetPagina = true) {
   if (catalogRowsCont)    catalogRowsCont.style.display    = esHome && !hayFiltro ? '' : 'none';
   if (filtrosBar)         filtrosBar.style.display         = mostrarGrid ? 'flex' : 'none';
   if (gridEl)             gridEl.style.display             = mostrarGrid ? 'grid' : 'none';
+  if (pagEl)              pagEl.style.display              = mostrarGrid ? 'flex' : 'none';
 
   if (filtrosTitulo) {
     const nombres = { pelicula: 'Películas', serie: 'Series', todos: 'Resultados' };
