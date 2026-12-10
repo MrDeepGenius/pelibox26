@@ -4532,38 +4532,40 @@ function AdsterraBanner(container, ubicacion) {
   if (!AD_CONFIG.habilitado) return;
   if (!AD_CONFIG.ubicaciones[ubicacion]) return;
   if (!container) return;
-  // Evitar duplicados si ya fue inyectado
   if (container.dataset.adLoaded === '1') return;
   container.dataset.adLoaded = '1';
 
   const isMobile = window.innerWidth < 768;
   const cfg = isMobile ? AD_CONFIG.mobile : AD_CONFIG.desktop;
-  const cls = isMobile ? 'ad-mobile' : 'ad-desktop';
 
-  container.innerHTML = `
-    <div class="ad-inner ${cls}">
-      <span class="ad-label">Publicidad</span>
-      <div id="ad-slot-${ubicacion}-${Date.now()}" style="width:${cfg.width}px;height:${cfg.height}px;overflow:hidden;"></div>
-    </div>`;
+  container.style.display        = 'flex';
+  container.style.justifyContent = 'center';
+  container.style.margin         = '1.5rem 0';
 
-  const slot = container.querySelector('[id^="ad-slot-"]');
-  // Ejecutar el script de Adsterra en contexto aislado con iframe
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;padding:0;background:transparent;">
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:4px;';
+
+  const label = document.createElement('span');
+  label.textContent = 'Publicidad';
+  label.style.cssText = 'font-size:10px;color:#8A6978;letter-spacing:0.08em;text-transform:uppercase;';
+
+  const srcdoc = `<!DOCTYPE html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+</head><body style="margin:0;padding:0;background:transparent;overflow:hidden;">
 <script>atOptions={'key':'${cfg.key}','format':'iframe','height':${cfg.height},'width':${cfg.width},'params':{}}<\/script>
 <script data-cfasync="false" src="${cfg.src}"><\/script>
 </body></html>`;
 
   const iframe = document.createElement('iframe');
-  iframe.style.width  = cfg.width  + 'px';
-  iframe.style.height = cfg.height + 'px';
-  iframe.style.border = 'none';
-  iframe.style.overflow = 'hidden';
-  iframe.scrolling = 'no';
-  iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-forms');
-  slot.replaceWith(iframe);
-  iframe.contentDocument.open();
-  iframe.contentDocument.write(html);
-  iframe.contentDocument.close();
+  iframe.width         = cfg.width;
+  iframe.height        = cfg.height;
+  iframe.style.cssText = `width:${cfg.width}px;height:${cfg.height}px;border:none;overflow:hidden;max-width:100%;`;
+  iframe.scrolling     = 'no';
+  iframe.srcdoc        = srcdoc;
+
+  wrap.appendChild(label);
+  wrap.appendChild(iframe);
+  container.appendChild(wrap);
 }
 
 cargarCatalogo();
