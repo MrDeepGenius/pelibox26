@@ -2176,6 +2176,39 @@
       transition: transform 0.15s;
     }
     .ai-send-btn:hover { transform: scale(1.1); }
+
+    /* ═══════════════════════════════════════════════════════
+       ADSTERRA BANNERS
+    ═══════════════════════════════════════════════════════ */
+    .ad-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+      margin: 1.2rem 0;
+      overflow: hidden;
+    }
+    .ad-wrap .ad-label {
+      display: block;
+      text-align: center;
+      font-size: 10px;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .ad-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    /* Ocultar el formato que no corresponde según dispositivo */
+    @media (max-width: 767px) {
+      .ad-desktop { display: none !important; }
+    }
+    @media (min-width: 768px) {
+      .ad-mobile  { display: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -2314,6 +2347,9 @@
 
   <!-- HERO CAROUSEL -->
   <section id="hero-carousel" aria-label="Estrenos destacados"></section>
+
+  <!-- BANNER ADSTERRA — HOME (debajo del hero) -->
+  <div id="ad-home-hero" class="ad-wrap"></div>
 
   <div class="sections-container">
 
@@ -2753,6 +2789,15 @@ function _buildSecciones() {
     const track = sec.querySelector('.row-track');
     for (const item of items) track.appendChild(_crearCatalogCard(item));
     catalogRowsCont.appendChild(sec);
+
+    // Banner después de la 2da fila
+    if (catalogRowsCont.children.length === 2) {
+      const adDiv = document.createElement('div');
+      adDiv.className = 'ad-wrap';
+      adDiv.id = 'ad-catalogo-row';
+      catalogRowsCont.appendChild(adDiv);
+      AdsterraBanner(adDiv, 'catalogoRow');
+    }
   }
 
   renderContinuarViendo();
@@ -3222,6 +3267,8 @@ async function cargarCatalogo() {
   aplicarFiltros(false);
   cargarSecciones();
   cargarLogos();
+  // Banner home — se activa después de cargar el catálogo
+  AdsterraBanner(document.getElementById('ad-home-hero'), 'homeHero');
 }
 /* ═══════════════════════════════════════════════════════
    CINE LOADER
@@ -3759,6 +3806,8 @@ function renderDetalle(data) {
 
       <p class="detail-synopsis">${data.sinopsis || 'Sin sinopsis disponible.'}</p>
 
+      <div id="ad-ficha-sinopsis" class="ad-wrap"></div>
+
       <div class="detail-action-row" style="flex-wrap:wrap;gap:0.65rem;">
         <button class="like-btn" id="btn-like">ME GUSTA (<span id="like-count">${likesInit}</span>)</button>
         <button class="like-btn" id="btn-ir-servidores">SERVIDORES</button>
@@ -3796,6 +3845,9 @@ function renderDetalle(data) {
   /* ─── Live viewers heartbeat ─── */
   const sidKey = localStorage.getItem('pelibox_sid') || `u_${Math.random().toString(36).slice(2,10)}`;
   localStorage.setItem('pelibox_sid', sidKey);
+
+  // Banner ficha — se activa después de renderizar el HTML
+  setTimeout(() => AdsterraBanner(document.getElementById('ad-ficha-sinopsis'), 'fichaSinopsis'), 100);
   const enviarLatido = async () => {
     if (!detailViewEl.classList.contains('open')) return;
     try {
@@ -4403,6 +4455,74 @@ if (sentinel && window.IntersectionObserver) {
       });
     })();
     // ── Fin acceso secreto ───────────────────────────────────────────
+
+/* ═══════════════════════════════════════════════════════
+   ADSTERRA — CONFIG CENTRALIZADA
+═══════════════════════════════════════════════════════ */
+const AD_CONFIG = {
+  habilitado: true,          // master switch
+  ubicaciones: {
+    homeHero:   true,        // debajo del hero en home
+    catalogoRow: true,       // entre filas del catálogo (después de la 2da)
+    fichaSinopsis: true,     // en ficha, después de sinopsis
+  },
+  mobile: {
+    key:    '5145dbf9458aafab954b2e2994e4d367',
+    src:    'https://bancadeltempoidea.org/22/5145dbf9458aafab954b2e2994e4d367',
+    width:  300,
+    height: 250,
+  },
+  desktop: {
+    key:    'cd400f70ed62ccf0aa2a76dd8d49db4a',
+    src:    'https://bancadeltempoidea.org/22/cd400f70ed62ccf0aa2a76dd8d49db4a',
+    width:  728,
+    height: 90,
+  },
+};
+
+/**
+ * Inserta un banner Adsterra en el contenedor indicado.
+ * Cada llamada crea un iframe aislado para evitar conflictos entre instancias.
+ * @param {HTMLElement} container  — el div .ad-wrap donde insertar
+ * @param {string}      ubicacion  — clave de AD_CONFIG.ubicaciones
+ */
+function AdsterraBanner(container, ubicacion) {
+  if (!AD_CONFIG.habilitado) return;
+  if (!AD_CONFIG.ubicaciones[ubicacion]) return;
+  if (!container) return;
+  // Evitar duplicados si ya fue inyectado
+  if (container.dataset.adLoaded === '1') return;
+  container.dataset.adLoaded = '1';
+
+  const isMobile = window.innerWidth < 768;
+  const cfg = isMobile ? AD_CONFIG.mobile : AD_CONFIG.desktop;
+  const cls = isMobile ? 'ad-mobile' : 'ad-desktop';
+
+  container.innerHTML = `
+    <div class="ad-inner ${cls}">
+      <span class="ad-label">Publicidad</span>
+      <div id="ad-slot-${ubicacion}-${Date.now()}" style="width:${cfg.width}px;height:${cfg.height}px;overflow:hidden;"></div>
+    </div>`;
+
+  const slot = container.querySelector('[id^="ad-slot-"]');
+  // Ejecutar el script de Adsterra en contexto aislado con iframe
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;padding:0;background:transparent;">
+<script>atOptions={'key':'${cfg.key}','format':'iframe','height':${cfg.height},'width':${cfg.width},'params':{}}<\/script>
+<script data-cfasync="false" src="${cfg.src}"><\/script>
+</body></html>`;
+
+  const iframe = document.createElement('iframe');
+  iframe.style.width  = cfg.width  + 'px';
+  iframe.style.height = cfg.height + 'px';
+  iframe.style.border = 'none';
+  iframe.style.overflow = 'hidden';
+  iframe.scrolling = 'no';
+  iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-forms');
+  slot.replaceWith(iframe);
+  iframe.contentDocument.open();
+  iframe.contentDocument.write(html);
+  iframe.contentDocument.close();
+}
 
 cargarCatalogo();
 </script>
