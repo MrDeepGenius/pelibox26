@@ -1438,6 +1438,20 @@ class ManejadorAppCine(BaseHTTPRequestHandler):
             self.wfile.write(contenido)
             return
 
+        if analizada.path in ("/manifest.json", "/sw.js"):
+            nombre = analizada.path.lstrip("/")
+            archivo = Path(__file__).parent / "web" / nombre
+            if archivo.exists():
+                contenido = archivo.read_bytes()
+                ctype = "application/json" if nombre.endswith(".json") else "application/javascript"
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(len(contenido)))
+                self.send_header("Cache-Control", "no-cache")
+                self.end_headers()
+                self.wfile.write(contenido)
+                return
+
         if analizada.path == "/api/titulos":
             self._enviar_json(_listar_titulos_con_conteo())
             return
