@@ -8,9 +8,9 @@ services:
       - key: CUEVANA_BASE
         value: https://cuevana3v.pro
       - key: CUEVANA_DB
-        value: ./data/cuevana.db
+        value: /opt/render/project/src/data/cuevana.db
       - key: CUEVANA_LOG
-        value: ./logs/scrape.log
+        value: /opt/render/project/src/logs/scrape.log
       - key: CUEVANA_RATE_LIMIT
         value: "1.5"
       - key: CUEVANA_MAX_CONCURRENCIA
