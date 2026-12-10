@@ -1725,21 +1725,24 @@
       .catalog-card { flex: 0 0 220px; width: 220px; }
     }
     /* pagination (kept for compat though not primary nav) */
-    .pagination { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: center; margin-top: 2rem; }
+    /* pagination */
+    .pagination { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: center; margin: 2rem 0 3rem; padding: 0 1rem; }
     .page-btn {
       background: var(--bg-surface);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
-      padding: 0.45rem 0.8rem;
-      font-size: 0.84rem;
-      min-width: 36px;
+      padding: 0.5rem 0.9rem;
+      font-size: 0.88rem;
+      font-weight: 500;
+      min-width: 40px;
       text-align: center;
       transition: all 0.15s;
+      cursor: pointer;
     }
-    .page-btn:hover:not(:disabled) { border-color: var(--accent); }
-    .page-btn.active { background: var(--accent); border-color: var(--accent); font-weight: 700; }
-    .page-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .page-btn:hover:not(:disabled):not(.active) { background: var(--bg-surface2); border-color: var(--accent); color: var(--accent); }
+    .page-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; cursor: default; }
+    .page-btn:disabled { opacity: 0.3; cursor: not-allowed; }
     .page-ellipsis { color: var(--text-muted); padding: 0 0.3rem; }
     /* legacy modal compat */
     .modal-backdrop { display: none; }
@@ -2575,7 +2578,7 @@ const catalogRowsCont     = document.getElementById('catalog-rows-container');
 /* ═══════════════════════════════════════════════════════
    STATE
 ═══════════════════════════════════════════════════════ */
-const POR_PAGINA  = 60;
+const POR_PAGINA  = 70;
 let catalogo      = [];
 let filtrados     = [];
 let tipoActivo    = 'todos';
@@ -2896,6 +2899,63 @@ function renderPagina() {
     `;
     gridEl.appendChild(card);
   }
+
+  // ── Botones de paginación ──
+  if (!pagEl) return;
+  pagEl.innerHTML = '';
+  if (totalPaginas <= 1) return;
+
+  const rango = 2; // páginas a mostrar a cada lado de la actual
+  const crearBtn = (label, pagina, activo = false, deshabilitado = false) => {
+    const btn = document.createElement('button');
+    btn.className = 'page-btn' + (activo ? ' active' : '');
+    btn.textContent = label;
+    btn.disabled = deshabilitado;
+    if (!deshabilitado && !activo) {
+      btn.onclick = () => {
+        paginaActual = pagina;
+        gridEl.innerHTML = '';
+        renderPagina();
+        window.scrollTo({ top: document.getElementById('grid-wrapper').offsetTop - 80, behavior: 'smooth' });
+      };
+    }
+    return btn;
+  };
+
+  // Anterior
+  pagEl.appendChild(crearBtn('←', paginaActual - 1, false, paginaActual === 1));
+
+  // Primera página
+  if (paginaActual - rango > 1) {
+    pagEl.appendChild(crearBtn('1', 1));
+    if (paginaActual - rango > 2) {
+      const dots = document.createElement('span');
+      dots.className = 'page-btn';
+      dots.textContent = '…';
+      dots.style.cursor = 'default';
+      pagEl.appendChild(dots);
+    }
+  }
+
+  // Páginas del rango
+  for (let p = Math.max(1, paginaActual - rango); p <= Math.min(totalPaginas, paginaActual + rango); p++) {
+    pagEl.appendChild(crearBtn(p, p, p === paginaActual));
+  }
+
+  // Última página
+  if (paginaActual + rango < totalPaginas) {
+    if (paginaActual + rango < totalPaginas - 1) {
+      const dots = document.createElement('span');
+      dots.className = 'page-btn';
+      dots.textContent = '…';
+      dots.style.cursor = 'default';
+      pagEl.appendChild(dots);
+    }
+    pagEl.appendChild(crearBtn(totalPaginas, totalPaginas));
+  }
+
+  // Siguiente
+  pagEl.appendChild(crearBtn('→', paginaActual + 1, false, paginaActual === totalPaginas));
 }
 
 function _normalizarTexto(txt) {
@@ -4028,38 +4088,11 @@ for (const btn of document.querySelectorAll('.tab-btn')) {
 }
 
 /* ═══════════════════════════════════════════════════════
-   INFINITE SCROLL
+   INFINITE SCROLL — deshabilitado, se usa paginación numerada
 ═══════════════════════════════════════════════════════ */
 const sentinel    = document.getElementById('scroll-sentinel');
 const scrollLoader = document.getElementById('scroll-loader');
-if (sentinel && window.IntersectionObserver) {
-  const obs = new IntersectionObserver(entries => {
-    if (!entries[0].isIntersecting || cargandoMas) return;
-    const totalPaginas = Math.ceil(filtrados.length / POR_PAGINA);
-    if (paginaActual >= totalPaginas) return;
-    cargandoMas = true;
-    if (scrollLoader) scrollLoader.style.display = 'flex';
-    setTimeout(() => {
-      paginaActual++;
-      const inicio = (paginaActual-1) * POR_PAGINA;
-      const fin    = Math.min(inicio + POR_PAGINA, filtrados.length);
-      for (const item of filtrados.slice(inicio, fin)) {
-        const card = document.createElement('div');
-        card.className = 'card'; card.tabIndex = 0; card.setAttribute('role','button');
-        card.onclick   = () => abrirFicha(item.id);
-        card.onkeydown = e => { if (e.key==='Enter'||e.key===' ') { e.preventDefault(); abrirFicha(item.id); } };
-        const pUrl = item.poster ? item.poster.replace('/w200/','/w342/') : 'https://via.placeholder.com/300x450/1E0A14/8A6978?text=Sin+Poster';
-        const tit  = item.anio ? `${item.titulo} (${item.anio})` : item.titulo;
-        card.innerHTML = `<div class="poster-wrap"><img src="${pUrl}" alt="${item.titulo}" loading="lazy" /></div><div class="card-body"><div class="card-title">${tit}</div></div>`;
-        gridEl.appendChild(card);
-      }
-      if (scrollLoader) scrollLoader.style.display = 'none';
-      cargandoMas = false;
-      countEl.textContent = `${filtrados.length} títulos`;
-    }, 150);
-  }, { rootMargin: '200px' });
-  obs.observe(sentinel);
-}
+// infinite scroll desactivado
 
 /* ═══════════════════════════════════════════════════════
    BOOT
