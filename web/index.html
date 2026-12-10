@@ -1717,6 +1717,85 @@
        ACCESSIBILITY & MISC
     ═══════════════════════════════════════════════════════ */
     :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+    /* ═══════════════════════════════════════════════════════
+       MODO TV — se activa con clase .tv-mode en <body>
+    ═══════════════════════════════════════════════════════ */
+    body.tv-mode {
+      cursor: none;
+    }
+    /* Foco TV — más visible que focus-visible estándar */
+    body.tv-mode *:focus {
+      outline: 4px solid var(--accent) !important;
+      outline-offset: 4px !important;
+      box-shadow: 0 0 0 6px var(--accent-glow) !important;
+    }
+    /* Cards más grandes en TV */
+    body.tv-mode .catalog-card,
+    body.tv-mode .card,
+    body.tv-mode .home-card {
+      transform: scale(1);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    body.tv-mode .catalog-card:focus,
+    body.tv-mode .card:focus,
+    body.tv-mode .home-card:focus {
+      transform: scale(1.08);
+      box-shadow: 0 0 0 4px var(--accent), 0 12px 32px rgba(0,0,0,0.8);
+      z-index: 10;
+      position: relative;
+    }
+    /* Grid TV — columnas más grandes */
+    body.tv-mode .grid {
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)) !important;
+      gap: 1.5rem !important;
+    }
+    body.tv-mode .row-track {
+      gap: 1.2rem !important;
+    }
+    body.tv-mode .catalog-card {
+      flex: 0 0 200px !important;
+      width: 200px !important;
+    }
+    /* Botones más grandes */
+    body.tv-mode .page-btn {
+      padding: 0.8rem 1.4rem !important;
+      font-size: 1.1rem !important;
+      min-width: 54px !important;
+    }
+    body.tv-mode .btn-detail-primary,
+    body.tv-mode .btn-detail-outline {
+      padding: 1rem 2rem !important;
+      font-size: 1.1rem !important;
+    }
+    body.tv-mode .server-btn {
+      padding: 0.8rem 1.4rem !important;
+      font-size: 1rem !important;
+    }
+    /* Header TV */
+    body.tv-mode #main-header {
+      height: 72px !important;
+    }
+    body.tv-mode .nav-btn {
+      font-size: 1rem !important;
+      padding: 0.6rem 1.2rem !important;
+    }
+    /* Indicador modo TV */
+    #tv-indicator {
+      display: none;
+      position: fixed;
+      top: 12px;
+      right: 16px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      padding: 3px 10px;
+      border-radius: 20px;
+      z-index: 9999;
+    }
+    body.tv-mode #tv-indicator { display: block; }
     .loader-wrap { display: flex; flex-direction: column; align-items: center; gap: 0.9rem; color: var(--text-muted); font-size: 0.9rem; }
     @media (max-width: 1024px) {
       .sections-container { padding: 1.5rem 1.25rem 3rem; }
@@ -2224,6 +2303,8 @@
   </style>
 </head>
 <body>
+
+<div id="tv-indicator">📺 MODO TV</div>
 
 <!-- ───────────────── SIDEBAR OVERLAY ───────────────── -->
 <div id="sidebar-overlay" onclick="cerrarSidebar()"></div>
@@ -4585,6 +4666,152 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
   });
 }
+
+/* ═══════════════════════════════════════════════════════
+   MODO TV — detección y navegación con control remoto
+═══════════════════════════════════════════════════════ */
+(function() {
+  // Detectar TV: pantalla grande + no touch, o user agent de Android TV
+  const isTV = () => {
+    const ua = navigator.userAgent.toLowerCase();
+    if (ua.includes('tv') || ua.includes('androidtv') || ua.includes('firetv') || ua.includes('webos') || ua.includes('tizen')) return true;
+    // Pantalla grande sin touch
+    if (window.innerWidth >= 1200 && !('ontouchstart' in window) && window.innerHeight >= 600) return true;
+    return false;
+  };
+
+  let tvMode = isTV();
+
+  function activarTV() {
+    tvMode = true;
+    document.body.classList.add('tv-mode');
+    localStorage.setItem('pelibox_tv', '1');
+  }
+  function desactivarTV() {
+    tvMode = false;
+    document.body.classList.remove('tv-mode');
+    localStorage.setItem('pelibox_tv', '0');
+  }
+
+  // Restaurar preferencia guardada
+  if (localStorage.getItem('pelibox_tv') === '1') activarTV();
+  else if (localStorage.getItem('pelibox_tv') === '0') desactivarTV();
+  else if (tvMode) activarTV();
+
+  // Activar TV si se usa el teclado/control (cualquier flecha)
+  window.addEventListener('keydown', e => {
+    if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key) && !tvMode) {
+      activarTV();
+    }
+  }, { once: true });
+
+  // Teclas del control remoto Android TV
+  const TV_KEYS = {
+    'ArrowUp':    'up',
+    'ArrowDown':  'down',
+    'ArrowLeft':  'left',
+    'ArrowRight': 'right',
+    'Enter':      'enter',
+    'Backspace':  'back',
+    'Escape':     'back',
+    ' ':          'enter',
+  };
+
+  // Obtener todos los elementos focusables visibles
+  function getFocusables() {
+    return Array.from(document.querySelectorAll(
+      'button:not([disabled]), [tabindex="0"], a[href], input:not([disabled]), select:not([disabled])'
+    )).filter(el => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+    });
+  }
+
+  // Encontrar el elemento más cercano en la dirección indicada
+  function moverFoco(dir) {
+    const focusables = getFocusables();
+    if (!focusables.length) return;
+
+    const actual = document.activeElement;
+    const rActual = actual ? actual.getBoundingClientRect() : null;
+
+    if (!rActual || !focusables.includes(actual)) {
+      // Si no hay foco, ponemos en el primero visible
+      focusables[0].focus({ preventScroll: false });
+      return;
+    }
+
+    const cx = rActual.left + rActual.width  / 2;
+    const cy = rActual.top  + rActual.height / 2;
+
+    let mejor = null;
+    let mejorScore = Infinity;
+
+    for (const el of focusables) {
+      if (el === actual) continue;
+      const r  = el.getBoundingClientRect();
+      const ex = r.left + r.width  / 2;
+      const ey = r.top  + r.height / 2;
+      const dx = ex - cx;
+      const dy = ey - cy;
+
+      // Filtrar por dirección
+      if (dir === 'up'    && dy >= 0) continue;
+      if (dir === 'down'  && dy <= 0) continue;
+      if (dir === 'left'  && dx >= 0) continue;
+      if (dir === 'right' && dx <= 0) continue;
+
+      // Score: distancia con penalización por desviación lateral
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      const desv = dir === 'up' || dir === 'down' ? Math.abs(dx) : Math.abs(dy);
+      const score = dist + desv * 2;
+
+      if (score < mejorScore) {
+        mejorScore = score;
+        mejor = el;
+      }
+    }
+
+    if (mejor) {
+      mejor.focus({ preventScroll: false });
+      mejor.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }
+
+  document.addEventListener('keydown', e => {
+    if (!tvMode) return;
+    const accion = TV_KEYS[e.key];
+    if (!accion) return;
+
+    if (accion === 'back') {
+      // Escape/Back: cerrar modal o volver
+      const backdrop = document.getElementById('modal-backdrop');
+      if (backdrop && backdrop.classList.contains('open')) {
+        document.getElementById('m-close')?.click();
+        e.preventDefault();
+        return;
+      }
+      const detalle = document.getElementById('detail-view');
+      if (detalle && detalle.classList.contains('open')) {
+        document.getElementById('detail-back-btn')?.click();
+        e.preventDefault();
+        return;
+      }
+      return;
+    }
+
+    if (['up','down','left','right'].includes(accion)) {
+      e.preventDefault();
+      moverFoco(accion);
+      return;
+    }
+  });
+
+  // Exponer para el botón manual en header
+  window._tvActivar   = activarTV;
+  window._tvDesactivar = desactivarTV;
+  window._tvModeActivo = () => tvMode;
+})();
 </script>
   <!-- PELIBOX AI Button -->
   <button id="pelibox-ai-btn" onclick="toggleAIPanel()" title="PELIBOX AI">
