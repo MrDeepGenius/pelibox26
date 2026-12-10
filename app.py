@@ -273,12 +273,8 @@ def _reescribir_m3u8(contenido: str, base_url: str, referer: str) -> str:
                 lineas_nuevas.append(linea)
             continue
         abs_url = urljoin(base_url, limpia)
-        # Sub-playlists .m3u8 siguen pasando por el proxy (necesitan reescritura)
-        # Segmentos de video (.ts, .m4s, .aac, etc.) van directo al CDN → sin latencia extra
-        if ".m3u8" in abs_url:
-            lineas_nuevas.append(f"/api/hls?url={quote(abs_url, safe='')}&ref={ref_q}")
-        else:
-            lineas_nuevas.append(abs_url)
+        # Todos los segmentos y sub-playlists pasan por el proxy para evitar CORS
+        lineas_nuevas.append(f"/api/hls?url={quote(abs_url, safe='')}&ref={ref_q}")
     return "\n".join(lineas_nuevas)
 
 
