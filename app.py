@@ -1428,6 +1428,19 @@ class ManejadorAppCine(BaseHTTPRequestHandler):
             self.wfile.write(contenido)
             return
 
+        if analizada.path in ("/tv", "/tv/"):
+            tv_html = Path(__file__).parent / "web" / "tv.html"
+            if tv_html.exists():
+                contenido = tv_html.read_bytes()
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(contenido)))
+                self.end_headers()
+                self.wfile.write(contenido)
+            else:
+                self.send_error(HTTPStatus.NOT_FOUND)
+            return
+
         if analizada.path == "/logo.png" and LOGO_PNG.exists():
             contenido = LOGO_PNG.read_bytes()
             self.send_response(HTTPStatus.OK)
