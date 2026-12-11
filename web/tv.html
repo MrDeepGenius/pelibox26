@@ -1399,8 +1399,14 @@ async function openFC(id, autoPlay){
   playBtn.className = 'hbtn play';
   playBtn.innerHTML = '<svg viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg> Reproducir';
   playBtn.addEventListener('click', () => {
-    if(item.tipo === 'serie') openFirstEpisode(item);
-    else openPlayer(item);
+    if(item.tipo === 'serie'){
+      // La API devuelve item.episodios (array plano), no item.temporadas
+      if(item.episodios && item.episodios.length){
+        openEpisodioDirecto(item, item.episodios[0]);
+      }
+    } else {
+      openPlayer(item);
+    }
   });
   btnsEl.appendChild(playBtn);
 
@@ -1482,6 +1488,24 @@ async function openFC(id, autoPlay){
       fcActiveSeason = item.temporadas[0];
       renderFCEpisodes(item.temporadas[0]);
     }
+  } else if(item.tipo === 'serie' && item.episodios && item.episodios.length){
+    // API real: array plano de episodios con campos {temporada, episodio, url, titulo}
+    seasTitle.style.display = '';
+    const tempNums = [...new Set(item.episodios.map(e => e.temporada || 1))].sort((a,b)=>a-b);
+    tempNums.forEach((tNum, i) => {
+      const eps = item.episodios.filter(e => (e.temporada || 1) === tNum);
+      const btn = document.createElement('button');
+      btn.className = 'seas-tab' + (i===0 ? ' active' : '');
+      btn.textContent = 'Temporada ' + tNum;
+      btn.addEventListener('click', () => {
+        qsa('.seas-tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderFCEpisodiosPlanos(item, eps);
+      });
+      seasTabs.appendChild(btn);
+    });
+    const firstEps = item.episodios.filter(e => (e.temporada || 1) === tempNums[0]);
+    renderFCEpisodiosPlanos(item, firstEps);
   } else {
     seasTitle.style.display = 'none';
   }
@@ -1534,6 +1558,28 @@ function renderFCEpisodes(temporada){
   });
 }
 
+// Para episodios planos de la API real {temporada, episodio, url, titulo}
+function renderFCEpisodiosPlanos(item, eps){
+  const epsEl = qs('#FC-eps-list');
+  epsEl.innerHTML = '';
+  eps.forEach((ep, i) => {
+    const card = document.createElement('div');
+    card.className = 'ep-card';
+    card.setAttribute('tabindex','0');
+    card.setAttribute('role','button');
+    card.innerHTML = `
+      <div class="ep-num">${ep.episodio || (i+1)}</div>
+      <div class="ep-info">
+        <div class="ep-title">${ep.titulo || 'Episodio '+(ep.episodio||(i+1))}</div>
+        <div class="ep-meta">T${ep.temporada || 1}</div>
+      </div>
+    `;
+    card.addEventListener('click', () => openEpisodioDirecto(item, ep));
+    card.addEventListener('keydown', e => { if(e.key==='Enter') openEpisodioDirecto(item, ep); });
+    epsEl.appendChild(card);
+  });
+}
+
 function closeFC(){
   qs('#FC').classList.remove('open');
   document.body.style.overflow = '';
@@ -1545,6 +1591,30 @@ async function openFirstEpisode(item){
   const t = item.temporadas[0];
   if(!t.episodios || !t.episodios.length) return;
   openEpisode(item, t, t.episodios[0], 0);
+}
+
+// Para la API real que devuelve episodios como array plano con campos {temporada, episodio, url, titulo}
+async function openEpisodioDirecto(item, ep){
+  showLoader('Cargando episodio...');
+  let sources = [];
+  try {
+    const data = await fetchJSON(API.episodio, {url: ep.url || ''});
+    sources = data.fuentes || [];
+  } catch(e){ console.warn('ep sources fail', e); }
+  hideLoader();
+
+  plItem = item;
+  plSources = sources;
+  plSrcIdx = 0;
+
+  const sub = ep.temporada ? 'T'+ep.temporada+' E'+ep.episodio : (ep.titulo || '');
+  buildPlayerUI(item, item.titulo, sub);
+  qs('#HUD-eps-btn').style.display = item.episodios && item.episodios.length > 1 ? 'flex' : 'none';
+
+  if(sources.length){
+    await playSource(sources[0], 0);
+  }
+  renderPopSrc(sources);
 }
 
 /* ---- PLAYER ---- */
@@ -1655,7 +1725,7 @@ async function playSource(src, idx){
   // mark active in popover
   qsa('.pop-src-item').forEach((el,i) => el.classList.toggle('active', i===idx));
 
-  const rawUrl = src.url || src.link || src.hls || '';
+  const rawUrl = src.embed || src.proxy || src.url || src.link || src.hls || '';
 
   qs('#PL-box').innerHTML = '';
   if(plHls){ plHls.destroy(); plHls = null; }
